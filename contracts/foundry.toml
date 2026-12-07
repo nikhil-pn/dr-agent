@@ -16,3 +16,6 @@ bsc = { key = "${ETHERSCAN_API_KEY}", chain = 56, url = "https://api.etherscan.i
 
 [fmt]
 line_length = 120
+
+[lint]
+lint_on_build = false
