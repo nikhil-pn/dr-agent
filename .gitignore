@@ -1,0 +1,10 @@
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+node_modules/
+web/.next/
+web/node_modules/
+web/.env*.local
+.env
+*.log
+.vercel
