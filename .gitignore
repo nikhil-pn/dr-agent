@@ -1,6 +1,7 @@
 contracts/out/
 contracts/cache/
-contracts/broadcast/*/31337/
+# fork rehearsals also use chain id 56: add the real mainnet deploy with git add -f
+contracts/broadcast/
 node_modules/
 web/.next/
 web/node_modules/
