@@ -408,14 +408,14 @@ contract LPlate {
         if (a != address(0) && _d[a].licence != 0) v = driverOf(a);
     }
 
-    /// @notice Page through drivers in enrolment order (licence start+1 .. start+count).
-    function drivers(uint256 start, uint256 count) external view returns (DriverView[] memory out) {
+    /// @notice Page through drivers in enrolment order (licence from+1 .. from+count).
+    function drivers(uint256 from, uint256 count) external view returns (DriverView[] memory out) {
         uint256 n = _drivers.length;
-        if (start >= n) return out;
-        if (count > n - start) count = n - start;
+        if (from >= n) return out;
+        if (count > n - from) count = n - from;
         out = new DriverView[](count);
         for (uint256 i; i < count; ++i) {
-            out[i] = driverOf(_drivers[start + i]);
+            out[i] = driverOf(_drivers[from + i]);
         }
     }
 
@@ -432,13 +432,13 @@ contract LPlate {
     }
 
     /// @notice Opt-in partner list for level 6 (handles of drivers who called seekConvoy(true)).
-    function seekers(uint256 start, uint256 count) external view returns (DriverView[] memory out) {
+    function seekers(uint256 from, uint256 count) external view returns (DriverView[] memory out) {
         uint256 n = _seekers.length;
-        if (start >= n) return out;
-        if (count > n - start) count = n - start;
+        if (from >= n) return out;
+        if (count > n - from) count = n - from;
         out = new DriverView[](count);
         for (uint256 i; i < count; ++i) {
-            DriverView memory v = driverOf(_seekers[start + i]);
+            DriverView memory v = driverOf(_seekers[from + i]);
             v.driver = address(0); // the list shows names, not wallets
             out[i] = v;
         }
