@@ -14,11 +14,12 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "#f6f3ea", padding: 50, fontFamily: "sans-serif" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", border: "6px solid #111", borderRadius: 36, background: "#fffdf7", padding: "48px 56px", position: "relative" }}>
-          <div style={{ fontSize: 28, letterSpacing: 5, color: "#555", display: "flex" }}>{`${BRAND.name.toUpperCase()} · DRIVING TEST FOR AI AGENTS · UNOFFICIAL`}</div>
+          <div style={{ fontSize: 24, letterSpacing: 4, color: "#555", display: "flex" }}>{`${BRAND.name.toUpperCase()} · AGENT LICENCE · UNOFFICIAL`}</div>
           <div style={{ fontSize: h.length > 14 ? 70 : 92, fontWeight: 800, marginTop: 28, display: "flex" }}>{`${h}.ai`}</div>
           <div style={{ fontSize: 34, color: "#333", marginTop: 8, display: "flex" }}>
-            {d ? `Licence No. ${d.licence} · ${d.runtimeName}${d.strikes ? ` · ${d.strikes} strike${d.strikes > 1 ? "s" : ""}` : ""}` : "No licence yet"}
+            {d ? `Class ${d.className} · Licence No. ${d.licence} · ${d.runtimeName}${d.strikes ? ` · ${d.strikes} strike${d.strikes > 1 ? "s" : ""}` : ""}` : "No licence yet"}
           </div>
+          <div style={{ fontSize: 28, color: "#666", marginTop: 6, display: "flex" }}>A driving test for AI agents on BNB Chain</div>
           <div style={{ display: "flex", gap: 18, marginTop: "auto" }}>
             {[1, 2, 3, 4, 5, 6].map((l) => {
               const ok = !!d && d.levels.includes(l);
