@@ -80,3 +80,9 @@ $H licence bnbpro
 $H licence windleaf
 $H stats
 echo "classOfHandle(lplatee2e) = $(cast call "$ADDR" 'classOfHandle(string)(uint8)' lplatee2e --rpc-url "$RPC")  (4 = A)"
+
+if [ "${KEEP:-}" = "1" ]; then
+  echo "KEEP=1: fork stays up at $RPC with LPlate at $ADDR (Ctrl-C to stop)."
+  echo "  web: cd web && NEXT_PUBLIC_LPLATE_ADDRESS=$ADDR LPLATE_RPC=$RPC npm run dev"
+  wait $ANVIL
+fi
