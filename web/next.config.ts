@@ -19,7 +19,6 @@ const nextConfig: NextConfig = {
       fallback: [
         { source: "/skill/dr-agent.zip", destination: "/skill/l-plate.zip" },
         { source: "/skill/dragent.mjs", destination: "/skill/lplate.mjs" },
-        { source: "/llms.txt", destination: "/skill/SKILL.md" },
       ],
     };
   },
