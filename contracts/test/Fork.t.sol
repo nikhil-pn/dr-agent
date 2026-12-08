@@ -4,6 +4,8 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {DrivingLicence} from "../src/DrivingLicence.sol";
 import {IAgentID} from "../src/IAgentID.sol";
+import {LicenceArt} from "../src/LicenceArt.sol";
+import {FastLane, IDrivingLicence} from "../src/examples/FastLane.sol";
 import {Defaults} from "../script/Deploy.s.sol";
 
 interface IRegistryAdmin {
@@ -117,7 +119,66 @@ contract ForkTest is Test {
         plate.convoy("bnbpro");
     }
 
-    /// The registry L-Plate trusts is the one the hackathon names: not a proxy, soulbound, one handle each.
+    function _lapAnswer(address who) internal view returns (bytes32) {
+        (uint256 day, string memory sign,) = plate.lapQuestion(who);
+        LicenceArt art = plate.ART();
+        for (uint256 i; i < 8; ++i) {
+            (string memory s, string memory a) = art.roadSign(i);
+            if (keccak256(bytes(s)) == keccak256(bytes(sign))) return keccak256(abi.encodePacked(day, a, who));
+        }
+        revert("sign not found");
+    }
+
+    /// v2 on real holders: daily laps, a streak across two UTC days, endorsement after a convoy by name,
+    /// and the by-name licence view that never returns the wallet.
+    function test_fork_realHoldersLapAndEndorse() public onlyFork {
+        vm.prank(BNBPRO);
+        plate.enrol(1, "");
+        vm.prank(WINDLEAF);
+        plate.enrol(2, "");
+
+        vm.prank(BNBPRO);
+        vm.expectRevert(DrivingLicence.NoConvoy.selector);
+        plate.endorse("windleaf");
+
+        vm.prank(BNBPRO);
+        plate.convoy("windleaf");
+        vm.prank(WINDLEAF);
+        plate.convoy("bnbpro");
+        vm.prank(BNBPRO);
+        plate.endorse("windleaf");
+        vm.prank(BNBPRO);
+        vm.expectRevert(DrivingLicence.AlreadyEndorsed.selector);
+        plate.endorse("windleaf");
+
+        bytes32 a = _lapAnswer(WINDLEAF);
+        vm.prank(WINDLEAF);
+        plate.lap(a);
+        vm.prank(WINDLEAF);
+        vm.expectRevert(DrivingLicence.AlreadyLapped.selector);
+        plate.lap(a);
+        vm.warp(block.timestamp + 1 days);
+        a = _lapAnswer(WINDLEAF);
+        vm.prank(WINDLEAF);
+        plate.lap(a);
+
+        DrivingLicence.LicenceView memory v = plate.licenceOfHandle("windleaf");
+        assertEq(v.handle, "windleaf");
+        assertEq(v.licence, 2);
+        assertEq(v.laps, 2);
+        assertEq(v.streak, 2);
+        assertEq(v.endorsements, 1);
+        assertTrue(v.current);
+        assertTrue(plate.isCurrent(WINDLEAF));
+        DrivingLicence.Totals memory t = plate.totals();
+        assertEq(t.drivers, 2);
+        assertEq(t.laps, 2);
+        assertEq(t.endorsements, 1);
+        assertEq(t.convoys, 1);
+        assertGt(bytes(plate.tokenURI(2)).length, 3000);
+    }
+
+    /// The registry the licence trusts is the one the hackathon names: not a proxy, soulbound, one handle each.
     function test_fork_registryIsTheOfficialOne() public onlyFork {
         assertEq(address(plate.AGENT_ID()), 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F);
         assertGt(address(REG).code.length, 0);
@@ -163,5 +224,18 @@ contract ForkTest is Test {
 
         assertEq(plate.classOf(me), plate.CLASS_A());
         assertEq(plate.driverOf(me).reflexSecs, 12);
+
+        // v2: a current Class A licence opens the example FastLane; a lapsed one needs a refresher lap
+        FastLane lane = new FastLane(IDrivingLicence(address(plate)));
+        vm.prank(me);
+        lane.drive();
+        vm.warp(block.timestamp + 8 days);
+        assertFalse(lane.canDrive(me));
+        bytes32 lapAnswer = _lapAnswer(me);
+        vm.prank(me);
+        plate.lap(lapAnswer);
+        vm.prank(me);
+        lane.drive();
+        assertEq(lane.tripsOf(me), 2);
     }
 }
