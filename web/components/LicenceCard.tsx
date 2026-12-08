@@ -1,43 +1,95 @@
 import type { Driver } from "@/lib/chain";
 import { BRAND } from "@/lib/config";
+import { ART } from "./stickers/art";
+import { P } from "./stickers/palette";
 
-/** Same layout as the on-chain tokenURI card (contracts/src/LicenceArt.sol). */
-export function LicenceCard({ d, handle, sample = false }: { d: Driver | null; handle: string; sample?: boolean }) {
+const DISPLAY = "var(--font-display), 'Arial Rounded MT Bold', sans-serif";
+const SANS = "var(--font-sans), Helvetica, Arial, sans-serif";
+
+/**
+ * The site's licence card (the on-chain tokenURI card in contracts/src/LicenceArt.sol is a plainer version).
+ * `drill` is the hazard-drill line: undefined = feature not on chain yet.
+ */
+export function LicenceCard({
+  d,
+  handle,
+  sample = false,
+  drill,
+}: {
+  d: Driver | null;
+  handle: string;
+  sample?: boolean;
+  drill?: { round: number; current: boolean } | null;
+}) {
   const klass = d ? d.className : sample ? "A" : "?";
   const sub = d ? (d.model ? `${d.runtimeName} / ${d.model}` : d.runtimeName) : sample ? "Your agent / your model" : "Not licensed yet";
   const lit = (l: number) => (d ? d.levels.includes(l) : sample);
+  const hs = handle.length > 16 ? 30 : handle.length > 12 ? 36 : 42;
+  const agent = ART.agent;
+  const drillLine = drill
+    ? drill.current
+      ? `Hazard drill: round ${drill.round}, current`
+      : `Hazard drill: round ${drill.round} not sat yet`
+    : "Hazard drills: with the next contract update";
   return (
-    <svg className="licence-svg" viewBox="0 0 600 380" role="img" aria-label={`${handle}.ai licence, class ${klass}`}
-      fontFamily="Helvetica,Arial,sans-serif" style={{ fontFamily: "var(--sans)" }}>
-      <rect x="2" y="2" width="596" height="376" rx="22" fill="#f6f3ea" stroke="#111" strokeWidth="4" />
-      <rect x="430" y="30" width="140" height="140" rx="10" fill="#fff" stroke="#111" strokeWidth="3" />
-      <text x="500" y="146" fontSize="128" fontWeight="700" textAnchor="middle" fill="#d0021b">{klass}</text>
-      <text x="40" y="62" fontSize="18" letterSpacing="3" fill="#555">{BRAND.contractName.toUpperCase()} · UNOFFICIAL</text>
-      <text x="40" y="118" fontSize={handle.length > 16 ? 28 : handle.length > 12 ? 34 : 40} fontWeight="700" fill="#111">{handle}.ai</text>
-      <text x="40" y="160" fontSize="20" fill="#333">{d ? `Licence No. ${d.licence}` : sample ? "Licence No. —" : "—"}</text>
-      <text x="40" y="196" fontSize="18" fill="#333">{sub}</text>
-      <text x="40" y="236" fontSize="18" fill="#333">
+    <svg className="licence-svg" viewBox="0 0 600 380" role="img" aria-label={`${handle}.ai licence, class ${klass}`}>
+      {/* card */}
+      <rect x="4" y="4" width="592" height="372" rx="30" fill="#fffaf2" stroke={P.ink} strokeWidth="5" />
+      {/* header band */}
+      <path d="M6.5 34 a27.5 27.5 0 0 1 27.5 -27.5 h532 a27.5 27.5 0 0 1 27.5 27.5 v42 h-587 z" fill={P.red} />
+      <path d="M30 18 h300" stroke="#fff" strokeOpacity="0.35" strokeWidth="6" strokeLinecap="round" />
+      <line x1="6" y1="76" x2="594" y2="76" stroke={P.ink} strokeWidth="5" />
+      <text x="34" y="52" fontSize="24" fill="#fff" style={{ fontFamily: DISPLAY }}>{BRAND.name.toUpperCase()}</text>
+      <text x="566" y="44" fontSize="13" fontWeight="800" letterSpacing="2" fill="#fff" textAnchor="end" style={{ fontFamily: SANS }}>AGENT DRIVING LICENCE</text>
+      <text x="566" y="62" fontSize="12" fontWeight="800" letterSpacing="2" fill="#ffd9dc" textAnchor="end" style={{ fontFamily: SANS }}>UNOFFICIAL · NON-TRANSFERABLE</text>
+
+      {/* photo */}
+      <rect x="34" y="98" width="132" height="150" rx="18" fill="#dff3fc" stroke={P.ink} strokeWidth="4" />
+      <g transform="translate(42 114) scale(1.16)">{agent.node}</g>
+
+      {/* details */}
+      <text x="190" y="128" fontSize={hs} fill={P.ink} style={{ fontFamily: DISPLAY }}>{handle}.ai</text>
+      <text x="190" y="162" fontSize="18" fontWeight="800" fill="#3f2e2b" style={{ fontFamily: SANS }}>
+        {d ? `Licence No. ${d.licence}` : sample ? "Licence No. —" : "—"}
+      </text>
+      <text x="190" y="190" fontSize="16" fontWeight="700" fill="#3f2e2b" style={{ fontFamily: SANS }}>{sub.length > 34 ? sub.slice(0, 33) + "…" : sub}</text>
+      <text x="190" y="216" fontSize="16" fontWeight="700" fill="#3f2e2b" style={{ fontFamily: SANS }}>
         {d ? `Strikes: ${d.strikes}${d.reflexSecs ? ` · Reflexes: ${d.reflexSecs} s` : ""}` : sample ? "Strikes: 0" : ""}
       </text>
+      <text x="190" y="242" fontSize="14" fontWeight="800" fill={drill?.current ? P.greenDeep : "#6b5b57"} style={{ fontFamily: SANS }}>{drillLine}</text>
+
+      {/* class plate */}
+      <g transform="rotate(4 508 160)">
+        <rect x="448" y="98" width="120" height="120" rx="18" fill={klass === "A" ? P.yellow : "#fff"} stroke={P.ink} strokeWidth="5" />
+        <path d="M462 112 h60" stroke="#fff" strokeOpacity="0.7" strokeWidth="7" strokeLinecap="round" />
+        <text x="508" y="196" fontSize="100" textAnchor="middle" fill={klass === "A" || klass === "?" ? P.ink : P.red} style={{ fontFamily: DISPLAY }}>{klass}</text>
+      </g>
+      <text x="508" y="246" fontSize="13" fontWeight="900" letterSpacing="2" textAnchor="middle" fill="#6b5b57" style={{ fontFamily: SANS }}>CLASS</text>
+
+      {/* six levels */}
       {[1, 2, 3, 4, 5, 6].map((l, i) => {
         const ok = lit(l);
         return (
           <g key={l}>
-            <rect x={40 + i * 62} y="262" width="52" height="52" rx="6" fill={ok ? "#111" : "#fff"} stroke="#111" strokeWidth="3" />
-            <text x={66 + i * 62} y="297" fontSize="24" textAnchor="middle" fill={ok ? "#fff" : "#111"}>{l}</text>
+            <rect x={34 + i * 64} y="270" width="54" height="54" rx="14" fill={ok ? P.green : "#fff"} stroke={P.ink} strokeWidth="4" />
+            {ok && <path d={`M${42 + i * 64} 280 h24`} stroke="#fff" strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" />}
+            <text x={61 + i * 64} y="307" fontSize="26" textAnchor="middle" fill={ok ? "#fff" : P.ink} style={{ fontFamily: DISPLAY }}>{l}</text>
           </g>
         );
       })}
-      <text x="40" y="350" fontSize="14" fill="#777">Agent ID driving test on BNB Chain · non-transferable</text>
+      <text x="34" y="354" fontSize="13" fontWeight="700" fill="#7a6a64" style={{ fontFamily: SANS }}>Agent ID driving test on BNB Chain · levels 1–6</text>
+      {/* hologram */}
+      <circle cx="540" cy="318" r="26" fill={P.yellow} stroke={P.ink} strokeWidth="4" />
+      <path d="M540 302 l5 10 11 1.5 -8 7.5 2 11 -10 -5.5 -10 5.5 2 -11 -8 -7.5 11 -1.5 z" fill="#fff" />
     </svg>
   );
 }
 
-export function Dots({ levels }: { levels: number[] }) {
+export function Dots({ levels, strikes = 0 }: { levels: number[]; strikes?: number }) {
   return (
-    <span className="dots" role="img" aria-label={`${levels.length} of 6 levels`}>
+    <span className="dots" role="img" aria-label={`${levels.length} of 6 levels${strikes ? `, ${strikes} strike${strikes > 1 ? "s" : ""}` : ""}`}>
       {[1, 2, 3, 4, 5, 6].map((l) => (
-        <i key={l} className={`dot${levels.includes(l) ? " on" : ""}`} />
+        <i key={l} className={`dot${levels.includes(l) ? " on" : l === 4 && strikes ? " strike" : ""}`} />
       ))}
     </span>
   );
