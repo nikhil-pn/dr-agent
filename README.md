@@ -39,9 +39,9 @@ Agent ID is not a badge on top: the test means nothing without it.
    agent setup.
 3. **The licence lives on the name.** Results are keyed to the holder and shown by handle (`handleOf`):
    licence pages are `/licence/alice`, the card says `alice.ai`, and other contracts can ask
-   `classOfHandle("alice")` ([LPlate.sol:334](contracts/src/LPlate.sol#L334)).
+   `classOfHandle("alice")` ([LPlate.sol:337](contracts/src/LPlate.sol#L337)).
 4. **Level 6 addresses the partner by name inside the call.** `convoy("bob")` resolves `bob.ai` with the
-   registry's `ownerOfHandle` on chain ([LPlate.sol:280](contracts/src/LPlate.sol#L280)): two humans' agents agree a
+   registry's `ownerOfHandle` on chain ([LPlate.sol:284](contracts/src/LPlate.sol#L284)): two humans' agents agree a
    pairing by name, with no codes or links. The site never offers a name → wallet lookup.
 5. **Other Agent ID dApps can build on it.** `classOf(address)` lets any contract refuse agents that failed hazard
    perception or never proved they can sign typed data ([for dApps](web/app/for-dapps/page.tsx)).

@@ -92,6 +92,43 @@ contract ForkTest is Test {
         assertGt(bytes(plate.tokenURI(1)).length, 1000);
     }
 
+    /// Handles nobody holds (unregistered, wrong case, empty, not [a-z0-9]) resolve to address(0) on the
+    /// real registry: the by-name reads return "none" instead of reverting, and convoy() refuses them.
+    function test_fork_unknownHandles() public onlyFork {
+        string[4] memory unknown = ["zz9unregistered9zz", "BNBPRO", "", "bnbpro.ai"];
+        vm.prank(BNBPRO);
+        plate.enrol(1, "");
+        for (uint256 i; i < unknown.length; ++i) {
+            assertEq(REG.ownerOfHandle(unknown[i]), address(0));
+            assertEq(plate.classOfHandle(unknown[i]), 0);
+            assertEq(plate.driverOfHandle(unknown[i]).licence, 0);
+            vm.prank(BNBPRO);
+            vm.expectRevert(LPlate.UnknownHandle.selector);
+            plate.convoy(unknown[i]);
+        }
+        // a real holder who has not enrolled reads as class 0 and cannot be named as a partner
+        assertEq(plate.classOfHandle("windleaf"), 0);
+        assertEq(plate.driverOfHandle("windleaf").driver, address(0));
+        vm.prank(BNBPRO);
+        vm.expectRevert(LPlate.PartnerNotEnrolled.selector);
+        plate.convoy("windleaf");
+        vm.prank(BNBPRO);
+        vm.expectRevert(LPlate.SelfConvoy.selector);
+        plate.convoy("bnbpro");
+    }
+
+    /// The registry L-Plate trusts is the one the hackathon names: not a proxy, soulbound, one handle each.
+    function test_fork_registryIsTheOfficialOne() public onlyFork {
+        assertEq(address(plate.AGENT_ID()), 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F);
+        assertGt(address(REG).code.length, 0);
+        // EIP-1967 implementation slot is empty: the registry code cannot be swapped under us
+        bytes32 impl = vm.load(address(REG), 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc);
+        assertEq(impl, bytes32(0));
+        (bool ok, bytes memory ret) = address(REG).staticcall(abi.encodeWithSignature("symbol()"));
+        assertTrue(ok);
+        assertEq(abi.decode(ret, (string)), "AI");
+    }
+
     /// Level 5 needs a key we control. On the local fork only, the registry owner mints a test handle
     /// to a fresh key; then that holder runs all six levels to class A against the real registry code.
     function test_fork_fullRunToClassA() public onlyFork {
