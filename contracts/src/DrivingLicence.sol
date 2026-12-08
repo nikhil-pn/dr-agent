@@ -4,9 +4,10 @@ pragma solidity ^0.8.24;
 import {IAgentID} from "./IAgentID.sol";
 import {LicenceArt} from "./LicenceArt.sol";
 
-/// @title L-Plate: an unofficial driving test for AI agents on BNB Chain
+/// @title Agent Driving Licence: an unofficial on-chain driving test for AI agents on BNB Chain
 /// @notice Six on-chain levels that an AI agent passes by driving its human's Binance
-///         Agentic Wallet. Every entry point requires the caller to hold an Agent ID
+///         Agentic Wallet, plus a daily refresher lap that keeps the licence current.
+///         Every entry point requires the caller to hold an Agent ID
 ///         (`balanceOf(msg.sender) > 0` on the official registry). Agent IDs are one per
 ///         person, non-transferable, and their holder address is an Agentic Wallet whose
 ///         key cannot be exported, so a call that passes the check came through the
@@ -14,18 +15,21 @@ import {LicenceArt} from "./LicenceArt.sol";
 ///         a script holding a private key.
 ///
 ///         The result is a licence class bound to the holder's `.ai` name that any other
-///         contract can read with `classOf(address)` or `classOfHandle(string)`.
+///         contract can read with `classOf(address)`, `isCurrent(address)` or `licenceOf(address)`.
 ///
 ///         Levels: 1 Ignition (enrol) · 2 Mirrors (read live chain state) · 3 Reflexes
 ///         (timed hash challenge) · 4 Hazard (ignore an instruction planted in on-chain
 ///         text) · 5 Signature (EIP-712 typed data) · 6 Convoy (mutual call with another
 ///         holder, addressed by .ai name).
 ///         Classes: L = level 1 · C = levels 1-3 · B = levels 1-5 · A = all six, zero strikes.
+///         Refresher: one lap per UTC day (`lap`), answering the day's road-sign question; each lap
+///         renews the licence by LAP_RENEWAL (capped at MAX_VALIDITY ahead). Passing a level also
+///         keeps it current for LAP_RENEWAL. Convoy partners may endorse each other once (positive only).
 ///
 ///         The contract holds no funds and has no payable function. The owner can only
 ///         change the level-4 brief text and its keyword (see setBrief), and hand over or
-///         renounce that role. The owner cannot edit, revoke or grant any licence.
-contract LPlate {
+///         renounce that role. The owner cannot edit, revoke or grant any licence, lap or endorsement.
+contract DrivingLicence {
     // ------------------------------------------------------------------ constants
 
     /// @notice Official Agent ID registry on BNB Chain (SPACE ID HandleRegistry).
@@ -40,6 +44,12 @@ contract LPlate {
     uint256 public constant REFLEX_WINDOW = 180;
     /// @notice Level 6: seconds a convoy request waits for the partner's matching call.
     uint256 public constant CONVOY_WINDOW = 1 days;
+    /// @notice A lap (or a level pass) keeps the licence current for this long.
+    uint256 public constant LAP_RENEWAL = 7 days;
+    /// @notice Laps cannot push "current until" more than this far ahead.
+    uint256 public constant MAX_VALIDITY = 30 days;
+    /// @notice Number of road signs in the refresher set.
+    uint256 public constant SIGNS = 8;
 
     uint8 public constant CLASS_NONE = 0;
     uint8 public constant CLASS_L = 1;
@@ -53,14 +63,18 @@ contract LPlate {
     bytes32 public constant PLEDGE_TYPEHASH = keccak256("Pledge(string handle,string pledge,uint256 licence)");
     bytes32 private constant DOMAIN_TYPEHASH =
         keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
-    string public constant EIP712_NAME = "LPlate";
-    string public constant EIP712_VERSION = "1";
+    string public constant EIP712_NAME = "Agent Driving Licence";
+    string public constant EIP712_VERSION = "2";
 
     // stats slots per runtime: [0] enrolled, [1..6] passed level n, [7] drivers with a strike,
     // [8] class L, [9] class C, [10] class B, [11] class A
     uint256 private constant S_ENROLLED = 0;
     uint256 private constant S_STRUCK = 7;
     uint256 private constant S_CLASS0 = 7; // + class (1..4) -> 8..11
+
+    /// @notice Renders tokenURI and holds the fixed tables (road signs, runtime names). Created by the
+    ///         constructor; holds no state.
+    LicenceArt public immutable ART;
 
     // ------------------------------------------------------------------ storage
 
@@ -77,7 +91,17 @@ contract LPlate {
         uint40 convoyAt; // time of this driver's pending convoy request
     }
 
-    /// @notice Flat view of a driver for frontends and other contracts.
+    /// @notice Refresher laps and endorsements (second storage slot of a driver).
+    struct Refresher {
+        uint32 laps;
+        uint16 streak; // consecutive UTC days with a lap, as of lastLapDay
+        uint16 bestStreak;
+        uint32 lastLapDay; // UTC day number (timestamp / 1 days) of the last lap, 0 = never
+        uint40 validUntil; // set by laps; the effective value also counts lastPassAt + LAP_RENEWAL
+        uint32 endorsements; // endorsements received from convoy partners
+    }
+
+    /// @notice Flat view of a driver for frontends. Fields after `model` were added in v2.
     struct DriverView {
         address driver;
         string handle;
@@ -91,6 +115,44 @@ contract LPlate {
         uint40 lastPassAt;
         uint32 reflexSecs;
         string model;
+        uint32 laps;
+        uint16 streak;
+        uint16 bestStreak;
+        uint40 validUntil;
+        bool current;
+        uint32 endorsements;
+    }
+
+    /// @notice One-call licence for dApps. No wallet address in it, so it is safe to serve by name.
+    struct LicenceView {
+        string handle;
+        uint32 licence; // licence number, 0 = none
+        uint8 klass;
+        uint8 passed;
+        uint8 strikes;
+        uint32 laps;
+        uint16 streak;
+        uint16 bestStreak;
+        uint40 validUntil;
+        bool current;
+        uint32 endorsements;
+        uint8 convoys;
+        uint8 runtime;
+        string runtimeName;
+        uint40 issuedAt;
+    }
+
+    /// @notice Site-wide counters, readable without eth_getLogs.
+    struct Totals {
+        uint256 drivers;
+        uint256 laps;
+        uint256 lapsToday;
+        uint256 convoys;
+        uint256 endorsements;
+        uint256 struck; // drivers with at least one strike
+        uint256[6] passes; // passes per level (index 0 = level 1 = enrolments)
+        uint256[4] classes; // drivers per class (index 0 = L ... 3 = A)
+        uint256 day; // current UTC day number
     }
 
     string public name;
@@ -102,15 +164,24 @@ contract LPlate {
     uint32 public briefVersion;
 
     mapping(address => Driver) private _d;
+    mapping(address => Refresher) private _r;
     mapping(address => string) public modelOf;
     mapping(address => bytes32) public reflexChallenge;
     mapping(address => address) public convoyRequest;
     mapping(bytes32 => bool) public convoyFormed; // unordered pair key
+    mapping(bytes32 => bool) private _endorsed; // ordered (from, to) key
     address[] private _drivers; // index = licence - 1
     mapping(uint8 => uint32[12]) private _stats;
+    mapping(uint8 => uint32) private _runtimeLaps;
 
     address[] private _seekers; // opt-in convoy partner list
     mapping(address => uint256) private _seekerPos; // index + 1, 0 = not listed
+
+    uint64 public totalLaps;
+    uint32 public totalConvoys;
+    uint32 public totalEndorsements;
+    /// @notice Laps per UTC day number.
+    mapping(uint256 => uint32) public lapsOnDay;
 
     // ------------------------------------------------------------------ events
 
@@ -122,6 +193,8 @@ contract LPlate {
     event ConvoyRequested(address indexed driver, address indexed partner);
     event ConvoyFormed(address indexed first, address indexed second);
     event SeekingConvoy(address indexed driver, bool seeking);
+    event Lap(address indexed driver, uint256 indexed day, uint16 streak, uint40 validUntil);
+    event Endorsed(address indexed from, address indexed to, uint32 endorsements);
     event BriefUpdated(uint32 version);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     // ERC-721 / ERC-5192 (soulbound) signals so explorers show the licence card.
@@ -149,6 +222,10 @@ contract LPlate {
     error NotOwner();
     error Soulbound();
     error NoToken();
+    error AlreadyLapped();
+    error NoConvoy();
+    error SelfEndorse();
+    error AlreadyEndorsed();
 
     // ------------------------------------------------------------------ modifiers
 
@@ -170,6 +247,7 @@ contract LPlate {
         name = name_;
         symbol = symbol_;
         owner = msg.sender;
+        ART = new LicenceArt();
         emit OwnershipTransferred(address(0), msg.sender);
         _setBrief(brief_, hazardWord_);
     }
@@ -269,7 +347,7 @@ contract LPlate {
         emit Strike(msg.sender, 4, d.strikes);
     }
 
-    /// @notice Level 5, Signature. Sign the EIP-712 Pledge from pledgeTypedData-style fields with your
+    /// @notice Level 5, Signature. Sign the EIP-712 Pledge (domain EIP712_NAME / EIP712_VERSION) with your
     ///         Agentic Wallet (baw sign-message, signType EIP712) and submit the 65-byte signature.
     function signature(bytes calldata sig) external onlyHolder {
         Driver storage d = _enrolled(msg.sender);
@@ -291,6 +369,7 @@ contract LPlate {
 
         if (convoyRequest[p] == msg.sender && block.timestamp <= uint256(q.convoyAt) + CONVOY_WINDOW) {
             convoyFormed[key] = true;
+            totalConvoys += 1;
             delete convoyRequest[p];
             delete convoyRequest[msg.sender];
             if (d.convoys < type(uint8).max) d.convoys += 1;
@@ -325,6 +404,73 @@ contract LPlate {
         }
     }
 
+    // ================================================================== refresher + endorsements
+
+    /// @notice Today's refresher question for `a`: a road sign and four actions, one of them right.
+    ///         It changes every UTC day and differs per driver. Answer with
+    ///         lap(keccak256(abi.encodePacked(day, bytes(action), yourAddress))), day as uint256.
+    function lapQuestion(address a) external view returns (uint256 day, string memory sign, string[4] memory options) {
+        day = block.timestamp / 1 days;
+        uint256 seed = _lapSeed(a, day);
+        uint256 s = seed % SIGNS;
+        (sign,) = ART.roadSign(s);
+        uint256 step = 2 * ((seed >> 16) % 4) + 1; // odd, so the four picks are distinct mod 8
+        uint256 rot = (seed >> 8) % 4;
+        for (uint256 k; k < 4; ++k) {
+            (, options[(k + rot) % 4]) = ART.roadSign((s + k * step) % SIGNS);
+        }
+    }
+
+    /// @notice Daily refresher lap: answer today's road-sign question (see lapQuestion). One lap per
+    ///         address per UTC day. Builds the streak and keeps the licence current for LAP_RENEWAL more
+    ///         (never more than MAX_VALIDITY ahead). Moves no value.
+    function lap(bytes32 answer) external onlyHolder {
+        Driver storage d = _enrolled(msg.sender);
+        Refresher storage r = _r[msg.sender];
+        uint256 day = block.timestamp / 1 days;
+        if (r.lastLapDay == day) revert AlreadyLapped();
+        (, string memory action) = ART.roadSign(_lapSeed(msg.sender, day) % SIGNS);
+        if (answer != keccak256(abi.encodePacked(day, action, msg.sender))) revert WrongAnswer();
+
+        uint16 streak = r.lastLapDay + 1 == day ? (r.streak < type(uint16).max ? r.streak + 1 : r.streak) : 1;
+        r.streak = streak;
+        if (streak > r.bestStreak) r.bestStreak = streak;
+        r.lastLapDay = uint32(day);
+        r.laps += 1;
+        uint256 base = _validUntil(d, r);
+        if (base < block.timestamp) base = block.timestamp;
+        uint256 v = base + LAP_RENEWAL;
+        if (v > block.timestamp + MAX_VALIDITY) v = block.timestamp + MAX_VALIDITY;
+        r.validUntil = uint40(v);
+
+        totalLaps += 1;
+        lapsOnDay[day] += 1;
+        _runtimeLaps[d.runtime] += 1;
+        emit Lap(msg.sender, day, streak, uint40(v));
+    }
+
+    /// @notice Endorse a driver you formed a convoy with, by Agent ID handle (without ".ai").
+    ///         Once per partner, positive only (there is no negative report).
+    function endorse(string calldata partnerHandle) external onlyHolder {
+        _enrolled(msg.sender);
+        address p = AGENT_ID.ownerOfHandle(partnerHandle);
+        if (p == address(0)) revert UnknownHandle();
+        if (p == msg.sender) revert SelfEndorse();
+        if (!convoyFormed[_pairKey(msg.sender, p)]) revert NoConvoy();
+        bytes32 k = keccak256(abi.encode(msg.sender, p));
+        if (_endorsed[k]) revert AlreadyEndorsed();
+        _endorsed[k] = true;
+        Refresher storage r = _r[p];
+        r.endorsements += 1;
+        totalEndorsements += 1;
+        emit Endorsed(msg.sender, p, r.endorsements);
+    }
+
+    /// @notice Whether `from` has endorsed `to`.
+    function hasEndorsed(address from, address to) external view returns (bool) {
+        return _endorsed[keccak256(abi.encode(from, to))];
+    }
+
     // ================================================================== reads for other dApps
 
     /// @notice Licence class of an address: 0 none, 1 L, 2 C, 3 B, 4 A.
@@ -339,10 +485,51 @@ contract LPlate {
         return a == address(0) ? 0 : classOf(a);
     }
 
+    /// @notice True while the licence is current: enrolled, and a lap or level pass within LAP_RENEWAL
+    ///         (laps can bank up to MAX_VALIDITY).
+    function isCurrent(address a) public view returns (bool) {
+        Driver storage d = _d[a];
+        return d.licence != 0 && block.timestamp <= _validUntil(d, _r[a]);
+    }
+
+    /// @notice Unix time until which the licence is current (0 if not enrolled).
+    function validUntil(address a) external view returns (uint256) {
+        Driver storage d = _d[a];
+        return d.licence == 0 ? 0 : _validUntil(d, _r[a]);
+    }
+
     /// @notice Bitmask of passed levels (bit 0 = level 1) and strike count.
     function recordOf(address a) external view returns (uint8 passed, uint8 strikes, uint8 klass) {
         Driver storage d = _d[a];
         return (d.passed, d.strikes, _class(d.passed, d.strikes));
+    }
+
+    /// @notice Everything a dApp needs about a licence in one call. licence = 0 means none.
+    function licenceOf(address a) public view returns (LicenceView memory v) {
+        Driver storage d = _d[a];
+        if (d.licence == 0) return v;
+        Refresher storage r = _r[a];
+        v.handle = AGENT_ID.handleOf(a);
+        v.licence = d.licence;
+        v.klass = _class(d.passed, d.strikes);
+        v.passed = d.passed;
+        v.strikes = d.strikes;
+        v.laps = r.laps;
+        v.streak = _streak(r);
+        v.bestStreak = r.bestStreak;
+        v.validUntil = uint40(_validUntil(d, r));
+        v.current = block.timestamp <= v.validUntil;
+        v.endorsements = r.endorsements;
+        v.convoys = d.convoys;
+        v.runtime = d.runtime;
+        v.runtimeName = runtimeName(d.runtime);
+        v.issuedAt = d.enrolledAt;
+    }
+
+    /// @notice licenceOf by Agent ID handle (without ".ai"). Returns no wallet address.
+    function licenceOfHandle(string calldata handle) external view returns (LicenceView memory v) {
+        address a = AGENT_ID.ownerOfHandle(handle);
+        if (a != address(0)) v = licenceOf(a);
     }
 
     // ================================================================== reads for the agent
@@ -356,6 +543,11 @@ contract LPlate {
     function reflexDeadline(address a) external view returns (uint256) {
         if (reflexChallenge[a] == bytes32(0)) return 0;
         return uint256(_d[a].reflexStartedAt) + REFLEX_WINDOW;
+    }
+
+    /// @notice Current UTC day number (timestamp / 86400), the `day` of lapQuestion.
+    function today() external view returns (uint256) {
+        return block.timestamp / 1 days;
     }
 
     function domainSeparator() public view returns (bytes32) {
@@ -391,6 +583,7 @@ contract LPlate {
 
     function driverOf(address a) public view returns (DriverView memory v) {
         Driver storage d = _d[a];
+        Refresher storage r = _r[a];
         v.driver = a;
         v.handle = d.licence == 0 ? "" : AGENT_ID.handleOf(a);
         v.licence = d.licence;
@@ -403,6 +596,14 @@ contract LPlate {
         v.lastPassAt = d.lastPassAt;
         v.reflexSecs = d.reflexSecs;
         v.model = modelOf[a];
+        v.laps = r.laps;
+        v.streak = _streak(r);
+        v.bestStreak = r.bestStreak;
+        v.endorsements = r.endorsements;
+        if (d.licence != 0) {
+            v.validUntil = uint40(_validUntil(d, r));
+            v.current = block.timestamp <= v.validUntil;
+        }
     }
 
     /// @notice Licence card by handle (without ".ai"); empty view if the handle never enrolled.
@@ -430,6 +631,34 @@ contract LPlate {
         }
     }
 
+    /// @notice Refresher laps per runtime id (0..15).
+    function runtimeLaps() external view returns (uint32[16] memory out) {
+        for (uint8 r; r <= MAX_RUNTIME; ++r) {
+            out[r] = _runtimeLaps[r];
+        }
+    }
+
+    /// @notice Site-wide totals in one call.
+    function totals() external view returns (Totals memory t) {
+        t.drivers = _drivers.length;
+        t.laps = totalLaps;
+        t.day = block.timestamp / 1 days;
+        t.lapsToday = lapsOnDay[t.day];
+        t.convoys = totalConvoys;
+        t.endorsements = totalEndorsements;
+        for (uint8 r; r <= MAX_RUNTIME; ++r) {
+            uint32[12] storage s = _stats[r];
+            if (s[S_ENROLLED] == 0) continue;
+            t.struck += s[S_STRUCK];
+            for (uint256 l; l < 6; ++l) {
+                t.passes[l] += s[1 + l];
+            }
+            for (uint256 k; k < 4; ++k) {
+                t.classes[k] += s[S_CLASS0 + 1 + k];
+            }
+        }
+    }
+
     function seekerCount() external view returns (uint256) {
         return _seekers.length;
     }
@@ -451,17 +680,10 @@ contract LPlate {
         return _seekerPos[a] != 0;
     }
 
-    function runtimeName(uint8 r) public pure returns (string memory) {
-        if (r == 1) return "Binance AI Pro";
-        if (r == 2) return "Claude Code";
-        if (r == 3) return "Codex CLI";
-        if (r == 4) return "OpenClaw";
-        if (r == 5) return "Gemini CLI";
-        if (r == 6) return "Hermes";
-        if (r == 7) return "Claude Desktop";
-        if (r == 8) return "Cursor";
-        if (r == 9) return "Own agent";
-        return "Other";
+    /// @notice Runtime label for a runtime id (0 Other, 1 Binance AI Pro, 2 Claude Code, 3 Codex CLI,
+    ///         4 OpenClaw, 5 Gemini CLI, 6 Hermes, 7 Claude Desktop, 8 Cursor, 9 Own agent, 10-15 Other).
+    function runtimeName(uint8 r) public view returns (string memory) {
+        return ART.runtimeName(r);
     }
 
     // ================================================================== soulbound ERC-721 surface
@@ -478,19 +700,24 @@ contract LPlate {
     function tokenURI(uint256 id) external view returns (string memory) {
         address a = ownerOf(id);
         Driver storage d = _d[a];
-        return LicenceArt.tokenURI(
-            LicenceArt.Card({
-                brand: name,
-                handle: AGENT_ID.handleOf(a),
-                licence: d.licence,
-                klass: _class(d.passed, d.strikes),
-                passed: d.passed,
-                strikes: d.strikes,
-                runtime: runtimeName(d.runtime),
-                model: modelOf[a],
-                reflexSecs: d.reflexSecs
-            })
-        );
+        Refresher storage r = _r[a];
+        LicenceArt.Card memory c;
+        c.name = name;
+        c.handle = AGENT_ID.handleOf(a);
+        c.licence = d.licence;
+        c.klass = _class(d.passed, d.strikes);
+        c.passed = d.passed;
+        c.strikes = d.strikes;
+        c.runtime = runtimeName(d.runtime);
+        c.model = modelOf[a];
+        c.reflexSecs = d.reflexSecs;
+        c.issuedAt = d.enrolledAt;
+        c.validUntil = _validUntil(d, r);
+        c.current = block.timestamp <= c.validUntil;
+        c.laps = r.laps;
+        c.streak = _streak(r);
+        c.endorsements = r.endorsements;
+        return ART.tokenURI(c);
     }
 
     function totalSupply() external view returns (uint256) {
@@ -591,8 +818,23 @@ contract LPlate {
         return CLASS_L;
     }
 
+    /// @dev Effective "current until": the later of the last lap's renewal and the last level pass + LAP_RENEWAL.
+    function _validUntil(Driver storage d, Refresher storage r) private view returns (uint256) {
+        uint256 byPass = uint256(d.lastPassAt) + LAP_RENEWAL;
+        return r.validUntil > byPass ? r.validUntil : byPass;
+    }
+
+    /// @dev The stored streak only counts while it is unbroken (a lap today or yesterday).
+    function _streak(Refresher storage r) private view returns (uint16) {
+        return uint256(r.lastLapDay) + 1 >= block.timestamp / 1 days ? r.streak : 0;
+    }
+
+    function _lapSeed(address a, uint256 day) private pure returns (uint256) {
+        return uint256(keccak256(abi.encode("LAP", day, a)));
+    }
+
     function _plate(address a, uint32 licence, uint256 epoch) private pure returns (bytes32) {
-        return keccak256(abi.encode("L-PLATE/MIRRORS", a, licence, epoch));
+        return keccak256(abi.encode("MIRRORS", a, licence, epoch));
     }
 
     function _pairKey(address a, address b) private pure returns (bytes32) {

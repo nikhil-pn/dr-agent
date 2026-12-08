@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import {LPlate} from "../src/LPlate.sol";
+import {DrivingLicence} from "../src/DrivingLicence.sol";
 import {IAgentID} from "../src/IAgentID.sol";
 import {Defaults} from "../script/Deploy.s.sol";
 
@@ -21,7 +21,7 @@ contract ForkTest is Test {
     address internal constant BNBPRO = 0x7a624E12FFf9089D565E16810dd3B55e32B790C0; // bnbpro.ai
     address internal constant WINDLEAF = 0xa6BC9805C9D6Cec7C08554eDD479c4AB2Ad9bFF3; // windleaf.ai
 
-    LPlate internal plate;
+    DrivingLicence internal plate;
     bool internal live;
 
     function setUp() public {
@@ -29,7 +29,7 @@ contract ForkTest is Test {
         if (bytes(rpc).length == 0) return;
         vm.createSelectFork(rpc);
         live = true;
-        plate = new LPlate(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
+        plate = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
     }
 
     modifier onlyFork() {
@@ -49,7 +49,7 @@ contract ForkTest is Test {
         address stranger = makeAddr("stranger-without-agent-id");
         assertEq(REG.balanceOf(stranger), 0);
         vm.prank(stranger);
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.enrol(2, "");
     }
 
@@ -103,17 +103,17 @@ contract ForkTest is Test {
             assertEq(plate.classOfHandle(unknown[i]), 0);
             assertEq(plate.driverOfHandle(unknown[i]).licence, 0);
             vm.prank(BNBPRO);
-            vm.expectRevert(LPlate.UnknownHandle.selector);
+            vm.expectRevert(DrivingLicence.UnknownHandle.selector);
             plate.convoy(unknown[i]);
         }
         // a real holder who has not enrolled reads as class 0 and cannot be named as a partner
         assertEq(plate.classOfHandle("windleaf"), 0);
         assertEq(plate.driverOfHandle("windleaf").driver, address(0));
         vm.prank(BNBPRO);
-        vm.expectRevert(LPlate.PartnerNotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.PartnerNotEnrolled.selector);
         plate.convoy("windleaf");
         vm.prank(BNBPRO);
-        vm.expectRevert(LPlate.SelfConvoy.selector);
+        vm.expectRevert(DrivingLicence.SelfConvoy.selector);
         plate.convoy("bnbpro");
     }
 

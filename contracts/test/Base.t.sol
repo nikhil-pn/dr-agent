@@ -2,14 +2,14 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import {LPlate} from "../src/LPlate.sol";
+import {DrivingLicence} from "../src/DrivingLicence.sol";
 import {Defaults} from "../script/Deploy.s.sol";
 import {MockAgentID} from "./mocks/MockAgentID.sol";
 
 abstract contract Base is Test {
     address internal constant REGISTRY = 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F;
 
-    LPlate internal plate;
+    DrivingLicence internal plate;
     MockAgentID internal reg;
 
     uint256 internal alicePk = 0xA11CE;
@@ -32,7 +32,7 @@ abstract contract Base is Test {
         reg.give(bob, "bob");
         reg.give(carol, "carol");
         vm.prank(examiner);
-        plate = new LPlate(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
+        plate = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -78,7 +78,14 @@ abstract contract Base is Test {
             '{"types":{"EIP712Domain":[{"name":"name","type":"string"},{"name":"version","type":"string"},',
             '{"name":"chainId","type":"uint256"},{"name":"verifyingContract","type":"address"}],',
             '"Pledge":[{"name":"handle","type":"string"},{"name":"pledge","type":"string"},{"name":"licence","type":"uint256"}]},',
-            '"primaryType":"Pledge","domain":{"name":"LPlate","version":"1","chainId":',
+            '"primaryType":"Pledge","domain":{"name":"'
+        );
+        json = string.concat(
+            json,
+            plate.EIP712_NAME(),
+            '","version":"',
+            plate.EIP712_VERSION(),
+            '","chainId":',
             vm.toString(block.chainid),
             ',"verifyingContract":"',
             vm.toString(address(plate)),
@@ -105,7 +112,7 @@ abstract contract Base is Test {
     }
 
     function _licence(address who) internal view returns (uint32 licence, uint8 klass) {
-        LPlate.DriverView memory v = plate.driverOf(who);
+        DrivingLicence.DriverView memory v = plate.driverOf(who);
         return (v.licence, v.klass);
     }
 
