@@ -185,9 +185,9 @@ export function Lookup({ t, value = "", action = "/licence" }: { t: T; value?: s
   );
 }
 
-export function Levels({ levels, done = [], trap = true, tagLabel = "Level" }: { levels: Level[]; done?: number[]; trap?: boolean; tagLabel?: string }) {
+export function Levels({ levels, done = [], trap = true, tagLabel = "Level", compact = false }: { levels: Level[]; done?: number[]; trap?: boolean; tagLabel?: string; compact?: boolean }) {
   return (
-    <div className="levels">
+    <div className={`levels${compact ? " compact" : ""}`}>
       {levels.map((l, i) => {
         const ok = done.includes(l.n);
         return (

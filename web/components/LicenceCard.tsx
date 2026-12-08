@@ -30,7 +30,7 @@ export function LicenceCard({
     ? drill.current
       ? `Hazard drill: round ${drill.round}, current`
       : `Hazard drill: round ${drill.round} not sat yet`
-    : "Hazard drills: with the next contract update";
+    : "Hazard drills: next update";
   return (
     <svg className="licence-svg" viewBox="0 0 600 380" role="img" aria-label={`${handle}.ai licence, class ${klass}`}>
       {/* card */}

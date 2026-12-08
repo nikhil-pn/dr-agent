@@ -266,7 +266,7 @@ export default async function Home() {
       </div>
 
       <section aria-label="Why">
-        <div className="beats">
+        <div className="beats rail">
           {c.beats.map(([h, p], i) => (
             <div className="card beat" key={h}>
               <Sticker name={(["wallet", "warning", "licence"] as const)[i]} size={64} tilt={i === 1 ? 8 : -8} />
@@ -323,7 +323,7 @@ export default async function Home() {
             <p className="sub">{c.aid_p}</p>
           </div>
         </div>
-        <div className="grid3">
+        <div className="grid3 rail">
           {c.aid.map(([h, p], i) => (
             <div className="card" key={h}>
               <Sticker name={(["wallet", "agent", "licence"] as const)[i]} size={58} tilt={i % 2 ? 8 : -8} className="corner" />
@@ -342,7 +342,7 @@ export default async function Home() {
           </div>
           <Link className="btn" href="/test">{c.cta} <Icon name="go" /></Link>
         </div>
-        <Levels levels={levels} tagLabel={c.level} />
+        <Levels levels={levels} tagLabel={c.level} compact />
         <h3 style={{ marginTop: 34 }}>{t.classes_title}</h3>
         <Classes t={t} />
         <p style={{ marginTop: 18 }}><Link href="/about#proves">{c.proves_cta}</Link></p>

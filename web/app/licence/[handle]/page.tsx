@@ -126,8 +126,7 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
     <>
       <div className="lic">
         <div className="lic-stage rise">
-          <Sticker name="doctor" size={96} tilt={-8} style={{ left: -6, bottom: -30 }} />
-          <Sticker name={d?.className === "A" ? "trophy" : "lplate"} size={62} tilt={10} style={{ right: -4, top: -10 }} />
+          <Sticker name="doctor" size={104} tilt={6} style={{ right: -8, bottom: -40 }} />
           <LicenceCard d={d} handle={ok ? h : "unknown"} drill={drill} />
         </div>
         <div>

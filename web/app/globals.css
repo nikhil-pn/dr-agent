@@ -604,3 +604,15 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
 .hide-phone { display: none !important; }
 @media (min-width: 900px) { .hide-phone { display: inline-block !important; } }
 .head-ico > div { min-width: 0; }
+
+/* ---------- fixes after the first visual pass ---------- */
+.links a { color: var(--ink); }
+.board-row.head .rtn, .board-row.head .r { font-size: inherit; font-weight: inherit; color: inherit; }
+.drill-demo > .stk:first-child { left: auto; right: -18px; top: -34px; }
+/* phones: side-scrolling rails instead of tall stacks */
+@media (max-width: 719px) {
+  .rail { display: flex !important; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad)); padding: 26px var(--pad-r) 14px var(--pad); scroll-padding-left: var(--pad); }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > * { flex: 0 0 84%; scroll-snap-align: start; }
+  .levels.compact .proves { display: none; }
+}
