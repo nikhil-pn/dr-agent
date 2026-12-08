@@ -11,6 +11,18 @@ const nextConfig: NextConfig = {
       { source: "/judges", destination: "/about", permanent: false },
     ];
   },
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      // Only used while the renamed skill files are not in public/ yet: a real file always wins.
+      fallback: [
+        { source: "/skill/dr-agent.zip", destination: "/skill/l-plate.zip" },
+        { source: "/skill/dragent.mjs", destination: "/skill/lplate.mjs" },
+        { source: "/llms.txt", destination: "/skill/SKILL.md" },
+      ],
+    };
+  },
 };
 
 export default nextConfig;
