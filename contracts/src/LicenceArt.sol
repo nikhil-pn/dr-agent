@@ -2,9 +2,10 @@
 pragma solidity ^0.8.24;
 
 /// @notice Renders the on-chain licence card (SVG inside a base64 JSON data URI).
-///         Every string that reaches the SVG is either a constant, a number, an Agent ID
-///         handle ([a-z0-9] only, enforced by the registry) or a model label that
-///         LPlate.enrol() restricts to a safe character set, so nothing needs escaping.
+///         Every string that reaches the JSON or the SVG is either a constant, a number, an
+///         Agent ID handle ([a-z0-9] only, enforced by the registry), or the collection name
+///         and model label, which LPlate restricts to a safe character set (constructor and
+///         enrol()), so nothing needs escaping.
 library LicenceArt {
     struct Card {
         string brand;

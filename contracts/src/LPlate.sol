@@ -163,6 +163,10 @@ contract LPlate {
     }
 
     constructor(string memory name_, string memory symbol_, string memory brief_, string memory hazardWord_) {
+        // name and symbol are printed on the licence card (JSON + SVG), so they get the label character set too
+        if (bytes(name_).length == 0 || bytes(symbol_).length == 0) revert BadLabel();
+        _checkLabel(bytes(name_));
+        _checkLabel(bytes(symbol_));
         name = name_;
         symbol = symbol_;
         owner = msg.sender;
@@ -178,7 +182,7 @@ contract LPlate {
         Driver storage d = _d[msg.sender];
         if (d.licence != 0) revert AlreadyEnrolled();
         if (runtime > MAX_RUNTIME) revert BadRuntime();
-        _checkLabel(model);
+        _checkLabel(bytes(model));
 
         _drivers.push(msg.sender);
         uint32 no = uint32(_drivers.length);
@@ -618,8 +622,7 @@ contract LPlate {
         return a;
     }
 
-    function _checkLabel(string calldata s) private pure {
-        bytes calldata b = bytes(s);
+    function _checkLabel(bytes memory b) private pure {
         if (b.length > MAX_LABEL) revert BadLabel();
         for (uint256 i; i < b.length; ++i) {
             bytes1 c = b[i];

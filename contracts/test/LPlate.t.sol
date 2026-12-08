@@ -654,6 +654,22 @@ contract LPlateTest is Base {
         plate.setBrief("x", "y");
     }
 
+    function test_constructor_rejectsUnsafeNameOrSymbol() public {
+        // the name is printed inside the licence JSON and SVG: no quotes, tags or entities
+        vm.expectRevert(LPlate.BadLabel.selector);
+        new LPlate('L-Plate","image":"x', "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        vm.expectRevert(LPlate.BadLabel.selector);
+        new LPlate("<script>", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        vm.expectRevert(LPlate.BadLabel.selector);
+        new LPlate("L-Plate", "L&P", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        vm.expectRevert(LPlate.BadLabel.selector);
+        new LPlate("", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        vm.expectRevert(LPlate.BadLabel.selector);
+        new LPlate("a name that is longer than thirty-two chars", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        LPlate ok = new LPlate(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
+        assertEq(ok.name(), Defaults.NAME);
+    }
+
     function test_holdsNoFunds() public {
         // no payable function and no receive/fallback: plain BNB transfers revert
         vm.deal(alice, 1 ether);
