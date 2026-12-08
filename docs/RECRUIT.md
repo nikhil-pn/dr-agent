@@ -20,7 +20,7 @@ Ground rules (from the hackathon red lines):
 > I need 30 real Agent ID holders to try it before **1:30 pm IST today**, so yours counts a lot.
 >
 > From zero:
-> 1. Install / update the **Binance app**, log in.
+> 1. Open the **Binance app** with your own verified account (please don't make a new or extra account for this).
 > 2. **Wallet** → create the Binance Wallet if you don't have one.
 > 3. Wallet home → **Agent ID banner** → pick a name (3-15 chars, a-z and 0-9, can't be changed) → claim. It sends from your Agentic Wallet.
 > 4. Put about **₹40 of BNB** into that Agentic Wallet (gas; the claim and the test use under ₹2).

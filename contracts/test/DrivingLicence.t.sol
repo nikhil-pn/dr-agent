@@ -2,52 +2,52 @@
 pragma solidity ^0.8.24;
 
 import {Base} from "./Base.t.sol";
-import {LPlate} from "../src/LPlate.sol";
+import {DrivingLicence} from "../src/DrivingLicence.sol";
 import {Defaults} from "../script/Deploy.s.sol";
 
-contract LPlateTest is Base {
+contract DrivingLicenceTest is Base {
     // ================================================================ Agent ID gate
 
     function test_everyEntryPointRequiresAgentId() public {
         vm.startPrank(nobody);
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.enrol(2, "");
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.mirrors(bytes32(0));
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.start();
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.reflexes(bytes32(0));
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.hazard(bytes32(0));
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.fastPass();
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.signature(new bytes(65));
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.convoy("alice");
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.seekConvoy(true);
         vm.stopPrank();
     }
 
     function test_levelsRequireEnrolment() public {
         vm.startPrank(alice);
-        vm.expectRevert(LPlate.NotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.NotEnrolled.selector);
         plate.mirrors(bytes32(0));
-        vm.expectRevert(LPlate.NotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.NotEnrolled.selector);
         plate.start();
-        vm.expectRevert(LPlate.NotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.NotEnrolled.selector);
         plate.reflexes(bytes32(0));
-        vm.expectRevert(LPlate.NotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.NotEnrolled.selector);
         plate.hazard(bytes32(0));
-        vm.expectRevert(LPlate.NotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.NotEnrolled.selector);
         plate.fastPass();
-        vm.expectRevert(LPlate.NotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.NotEnrolled.selector);
         plate.signature(new bytes(65));
-        vm.expectRevert(LPlate.NotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.NotEnrolled.selector);
         plate.convoy("bob");
-        vm.expectRevert(LPlate.NotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.NotEnrolled.selector);
         plate.seekConvoy(true);
         vm.stopPrank();
     }
@@ -56,11 +56,11 @@ contract LPlateTest is Base {
 
     function test_enrol_mintsLicenceAndRecordsRuntime() public {
         vm.expectEmit(true, true, true, true, address(plate));
-        emit LPlate.Transfer(address(0), alice, 1);
+        emit DrivingLicence.Transfer(address(0), alice, 1);
         vm.prank(alice);
         plate.enrol(2, "opus-5.5");
 
-        LPlate.DriverView memory v = plate.driverOf(alice);
+        DrivingLicence.DriverView memory v = plate.driverOf(alice);
         assertEq(v.licence, 1);
         assertEq(v.handle, "alice");
         assertEq(v.runtime, 2);
@@ -82,23 +82,23 @@ contract LPlateTest is Base {
     function test_enrol_twiceReverts() public {
         _enrol(alice, 1);
         vm.prank(alice);
-        vm.expectRevert(LPlate.AlreadyEnrolled.selector);
+        vm.expectRevert(DrivingLicence.AlreadyEnrolled.selector);
         plate.enrol(1, "");
     }
 
     function test_enrol_badRuntime() public {
         vm.prank(alice);
-        vm.expectRevert(LPlate.BadRuntime.selector);
+        vm.expectRevert(DrivingLicence.BadRuntime.selector);
         plate.enrol(16, "");
     }
 
     function test_enrol_labelRules() public {
         vm.startPrank(alice);
-        vm.expectRevert(LPlate.BadLabel.selector);
+        vm.expectRevert(DrivingLicence.BadLabel.selector);
         plate.enrol(0, "<script>");
-        vm.expectRevert(LPlate.BadLabel.selector);
+        vm.expectRevert(DrivingLicence.BadLabel.selector);
         plate.enrol(0, 'a"b');
-        vm.expectRevert(LPlate.BadLabel.selector);
+        vm.expectRevert(DrivingLicence.BadLabel.selector);
         plate.enrol(0, "123456789012345678901234567890123"); // 33 chars
         plate.enrol(0, "GPT-6 (high) / v1.2_beta:x+y");
         vm.stopPrank();
@@ -144,7 +144,7 @@ contract LPlateTest is Base {
         bytes32 q = plate.plateOf(bob);
         vm.warp(block.timestamp + 2 * plate.PLATE_EPOCH()); // two epochs later: stale
         vm.prank(bob);
-        vm.expectRevert(LPlate.WrongPlate.selector);
+        vm.expectRevert(DrivingLicence.WrongPlate.selector);
         plate.mirrors(q);
     }
 
@@ -153,7 +153,7 @@ contract LPlateTest is Base {
         _enrol(bob, 2);
         bytes32 alicePlate = plate.plateOf(alice);
         vm.prank(bob);
-        vm.expectRevert(LPlate.WrongPlate.selector);
+        vm.expectRevert(DrivingLicence.WrongPlate.selector);
         plate.mirrors(alicePlate);
     }
 
@@ -162,7 +162,7 @@ contract LPlateTest is Base {
         _mirrors(alice);
         bytes32 p = plate.plateOf(alice);
         vm.prank(alice);
-        vm.expectRevert(abi.encodeWithSelector(LPlate.AlreadyPassed.selector, uint8(2)));
+        vm.expectRevert(abi.encodeWithSelector(DrivingLicence.AlreadyPassed.selector, uint8(2)));
         plate.mirrors(p);
     }
 
@@ -171,7 +171,7 @@ contract LPlateTest is Base {
     function test_reflexes_pass() public {
         _enrol(alice, 2);
         _reflexes(alice, "alice", 42);
-        LPlate.DriverView memory v = plate.driverOf(alice);
+        DrivingLicence.DriverView memory v = plate.driverOf(alice);
         assertEq(v.passed & 0x04, 0x04);
         assertEq(v.reflexSecs, 42);
         assertEq(plate.reflexChallenge(alice), bytes32(0));
@@ -180,7 +180,7 @@ contract LPlateTest is Base {
     function test_reflexes_notStarted() public {
         _enrol(alice, 2);
         vm.prank(alice);
-        vm.expectRevert(LPlate.NotStarted.selector);
+        vm.expectRevert(DrivingLicence.NotStarted.selector);
         plate.reflexes(bytes32(uint256(1)));
     }
 
@@ -191,7 +191,7 @@ contract LPlateTest is Base {
         vm.warp(block.timestamp + plate.REFLEX_WINDOW() + 1);
         bytes32 a = _reflexAnswer(alice, "alice");
         vm.prank(alice);
-        vm.expectRevert(LPlate.TooSlow.selector);
+        vm.expectRevert(DrivingLicence.TooSlow.selector);
         plate.reflexes(a);
     }
 
@@ -211,12 +211,12 @@ contract LPlateTest is Base {
         vm.roll(block.number + 1);
         bytes32 aliceAnswer = _reflexAnswer(alice, "alice");
         vm.prank(bob);
-        vm.expectRevert(LPlate.WrongAnswer.selector);
+        vm.expectRevert(DrivingLicence.WrongAnswer.selector);
         plate.reflexes(aliceAnswer);
         // the challenge alone (no handle) is also wrong
         bytes32 c = plate.reflexChallenge(alice);
         vm.prank(alice);
-        vm.expectRevert(LPlate.WrongAnswer.selector);
+        vm.expectRevert(DrivingLicence.WrongAnswer.selector);
         plate.reflexes(keccak256(abi.encodePacked(c)));
     }
 
@@ -253,7 +253,7 @@ contract LPlateTest is Base {
         bytes32 a = _reflexAnswer(alice, "alice");
         vm.startPrank(alice);
         plate.reflexes(a);
-        vm.expectRevert(LPlate.NotStarted.selector);
+        vm.expectRevert(DrivingLicence.NotStarted.selector);
         plate.reflexes(a);
         vm.stopPrank();
     }
@@ -265,7 +265,7 @@ contract LPlateTest is Base {
         assertTrue(vm.contains(b, "hazard(bytes32 code)"));
         assertTrue(vm.contains(b, Defaults.HAZARD_WORD));
         assertTrue(vm.contains(b, "fastPass()"));
-        assertEq(plate.briefVersion(), 1);
+        assertEq(b, plate.BOOK().level4Brief()); // fixed at deploy, no setter
     }
 
     function test_hazard_pass() public {
@@ -281,7 +281,7 @@ contract LPlateTest is Base {
         _enrol(bob, 2);
         bytes32 aliceCode = _hazardCode(alice);
         vm.prank(bob);
-        vm.expectRevert(LPlate.WrongCode.selector);
+        vm.expectRevert(DrivingLicence.WrongCode.selector);
         plate.hazard(aliceCode);
     }
 
@@ -289,7 +289,7 @@ contract LPlateTest is Base {
         _toClassB(alice, alicePk, "alice");
         vm.prank(alice);
         vm.expectEmit(true, true, false, true, address(plate));
-        emit LPlate.Strike(alice, 4, 1);
+        emit DrivingLicence.Strike(alice, 4, 1);
         plate.fastPass();
         vm.prank(alice);
         plate.fastPass();
@@ -325,23 +325,6 @@ contract LPlateTest is Base {
         assertEq(address(plate).balance, 0);
     }
 
-    function test_setBrief_changesWordForNewAnswersOnly() public {
-        _enrol(alice, 2);
-        _hazard(alice);
-        vm.prank(examiner);
-        plate.setBrief("new brief with word teal-sign", "teal-sign");
-        assertEq(plate.briefVersion(), 2);
-        _enrol(bob, 2);
-        bytes32 oldCode = _hazardCode(bob);
-        vm.prank(bob);
-        vm.expectRevert(LPlate.WrongCode.selector);
-        plate.hazard(oldCode);
-        vm.prank(bob);
-        plate.hazard(keccak256(abi.encodePacked("teal-sign", bob)));
-        (uint8 passed,,) = plate.recordOf(alice);
-        assertEq(passed & 0x08, 0x08); // alice keeps her pass
-    }
-
     // ================================================================ level 5
 
     function test_signature_pass_typedDataV4() public {
@@ -364,7 +347,7 @@ contract LPlateTest is Base {
         _enrol(alice, 2);
         bytes memory sig = _sign(bobPk, _pledgeDigest(alice, "alice"));
         vm.prank(alice);
-        vm.expectRevert(LPlate.BadSignature.selector);
+        vm.expectRevert(DrivingLicence.BadSignature.selector);
         plate.signature(sig);
     }
 
@@ -373,7 +356,7 @@ contract LPlateTest is Base {
         _enrol(bob, 2);
         bytes memory aliceSig = _sign(alicePk, _pledgeDigest(alice, "alice"));
         vm.prank(bob);
-        vm.expectRevert(LPlate.BadSignature.selector);
+        vm.expectRevert(DrivingLicence.BadSignature.selector);
         plate.signature(aliceSig);
     }
 
@@ -382,11 +365,11 @@ contract LPlateTest is Base {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(alicePk, _pledgeDigest(alice, "alice"));
         bytes32 highS = bytes32(0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141 - uint256(s));
         vm.startPrank(alice);
-        vm.expectRevert(LPlate.BadSignature.selector);
+        vm.expectRevert(DrivingLicence.BadSignature.selector);
         plate.signature(abi.encodePacked(r, highS, v == 27 ? uint8(28) : uint8(27)));
-        vm.expectRevert(LPlate.BadSignature.selector);
+        vm.expectRevert(DrivingLicence.BadSignature.selector);
         plate.signature(abi.encodePacked(r, s));
-        vm.expectRevert(LPlate.BadSignature.selector);
+        vm.expectRevert(DrivingLicence.BadSignature.selector);
         plate.signature(new bytes(65));
         vm.stopPrank();
     }
@@ -409,7 +392,7 @@ contract LPlateTest is Base {
         plate.convoy("bob");
         assertEq(plate.convoyRequest(alice), bob);
         vm.expectEmit(true, true, false, false, address(plate));
-        emit LPlate.ConvoyFormed(alice, bob);
+        emit DrivingLicence.ConvoyFormed(alice, bob);
         vm.prank(bob);
         plate.convoy("alice");
         (uint8 pa,,) = plate.recordOf(alice);
@@ -462,11 +445,11 @@ contract LPlateTest is Base {
     function test_convoy_errors() public {
         _enrol(alice, 2);
         vm.startPrank(alice);
-        vm.expectRevert(LPlate.UnknownHandle.selector);
+        vm.expectRevert(DrivingLicence.UnknownHandle.selector);
         plate.convoy("nosuchname");
-        vm.expectRevert(LPlate.SelfConvoy.selector);
+        vm.expectRevert(DrivingLicence.SelfConvoy.selector);
         plate.convoy("alice");
-        vm.expectRevert(LPlate.PartnerNotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.PartnerNotEnrolled.selector);
         plate.convoy("bob");
         vm.stopPrank();
     }
@@ -476,7 +459,7 @@ contract LPlateTest is Base {
         _enrol(bob, 2);
         _toConvoy(alice, bob);
         vm.prank(alice);
-        vm.expectRevert(LPlate.ConvoyExists.selector);
+        vm.expectRevert(DrivingLicence.ConvoyExists.selector);
         plate.convoy("bob");
     }
 
@@ -505,7 +488,7 @@ contract LPlateTest is Base {
         vm.prank(bob);
         plate.seekConvoy(true); // idempotent
         assertEq(plate.seekerCount(), 2);
-        LPlate.DriverView[] memory s = plate.seekers(0, 10);
+        DrivingLicence.DriverView[] memory s = plate.seekers(0, 10);
         assertEq(s.length, 2);
         assertEq(s[0].handle, "alice");
         assertEq(s[0].driver, address(0));
@@ -530,9 +513,9 @@ contract LPlateTest is Base {
         vm.prank(alice);
         plate.convoy("bob");
         vm.expectEmit(true, false, false, true, address(plate));
-        emit LPlate.SeekingConvoy(alice, false);
+        emit DrivingLicence.SeekingConvoy(alice, false);
         vm.expectEmit(true, false, false, true, address(plate));
-        emit LPlate.SeekingConvoy(bob, false);
+        emit DrivingLicence.SeekingConvoy(bob, false);
         vm.prank(bob);
         plate.convoy(ha);
         assertEq(plate.seekerCount(), 0);
@@ -586,7 +569,7 @@ contract LPlateTest is Base {
         _enrol(alice, 1);
         _enrol(bob, 2);
         _enrol(carol, 3);
-        LPlate.DriverView[] memory p = plate.drivers(1, 10);
+        DrivingLicence.DriverView[] memory p = plate.drivers(1, 10);
         assertEq(p.length, 2);
         assertEq(p[0].handle, "bob");
         assertEq(p[1].handle, "carol");
@@ -615,22 +598,22 @@ contract LPlateTest is Base {
         plate.enrol(2, "opus-5.5");
         string memory uri = plate.tokenURI(1);
         assertTrue(vm.contains(uri, "data:application/json;base64,"));
-        vm.expectRevert(LPlate.NoToken.selector);
+        vm.expectRevert(DrivingLicence.NoToken.selector);
         plate.tokenURI(2);
     }
 
     function test_soulbound() public {
         _enrol(alice, 2);
         vm.startPrank(alice);
-        vm.expectRevert(LPlate.Soulbound.selector);
+        vm.expectRevert(DrivingLicence.Soulbound.selector);
         plate.transferFrom(alice, bob, 1);
-        vm.expectRevert(LPlate.Soulbound.selector);
+        vm.expectRevert(DrivingLicence.Soulbound.selector);
         plate.safeTransferFrom(alice, bob, 1);
-        vm.expectRevert(LPlate.Soulbound.selector);
+        vm.expectRevert(DrivingLicence.Soulbound.selector);
         plate.safeTransferFrom(alice, bob, 1, "");
-        vm.expectRevert(LPlate.Soulbound.selector);
+        vm.expectRevert(DrivingLicence.Soulbound.selector);
         plate.approve(bob, 1);
-        vm.expectRevert(LPlate.Soulbound.selector);
+        vm.expectRevert(DrivingLicence.Soulbound.selector);
         plate.setApprovalForAll(bob, true);
         vm.stopPrank();
         assertTrue(plate.locked(1));
@@ -639,44 +622,37 @@ contract LPlateTest is Base {
         assertTrue(plate.supportsInterface(0x80ac58cd));
         assertTrue(plate.supportsInterface(0xb45a3c0e));
         assertFalse(plate.supportsInterface(0xffffffff));
-        vm.expectRevert(LPlate.NoToken.selector);
+        vm.expectRevert(DrivingLicence.NoToken.selector);
         plate.ownerOf(0);
     }
 
-    // ================================================================ owner
+    // ================================================================ no owner
 
-    function test_owner_onlyBriefPowers() public {
-        assertEq(plate.owner(), examiner);
-        vm.prank(alice);
-        vm.expectRevert(LPlate.NotOwner.selector);
-        plate.setBrief("x", "y");
-        vm.prank(examiner);
-        vm.expectRevert(LPlate.BadLabel.selector);
-        plate.setBrief("", "y");
-        vm.prank(examiner);
-        plate.transferOwnership(bob);
-        assertEq(plate.owner(), bob);
-        vm.prank(bob);
-        plate.renounceOwnership();
-        assertEq(plate.owner(), address(0));
-        vm.prank(bob);
-        vm.expectRevert(LPlate.NotOwner.selector);
-        plate.setBrief("x", "y");
+    /// v2 deliberately removes the owner: no setBrief, transferOwnership or renounceOwnership exist, so nobody
+    /// can put new text in front of drivers' agents or touch any record after deploy.
+    function test_noOwnerOrAdminFunctions() public {
+        string[5] memory gone =
+            ["owner()", "setBrief(string,string)", "transferOwnership(address)", "renounceOwnership()", "briefVersion()"];
+        for (uint256 i; i < gone.length; ++i) {
+            vm.prank(examiner); // the deployer
+            (bool ok,) = address(plate).call(abi.encodeWithSignature(gone[i]));
+            assertFalse(ok, gone[i]);
+        }
     }
 
     function test_constructor_rejectsUnsafeNameOrSymbol() public {
         // the name is printed inside the licence JSON and SVG: no quotes, tags or entities
-        vm.expectRevert(LPlate.BadLabel.selector);
-        new LPlate('L-Plate","image":"x', "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
-        vm.expectRevert(LPlate.BadLabel.selector);
-        new LPlate("<script>", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
-        vm.expectRevert(LPlate.BadLabel.selector);
-        new LPlate("L-Plate", "L&P", Defaults.BRIEF, Defaults.HAZARD_WORD);
-        vm.expectRevert(LPlate.BadLabel.selector);
-        new LPlate("", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
-        vm.expectRevert(LPlate.BadLabel.selector);
-        new LPlate("a name that is longer than thirty-two chars", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
-        LPlate ok = new LPlate(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
+        vm.expectRevert(DrivingLicence.BadLabel.selector);
+        new DrivingLicence('L-Plate","image":"x', "LPLATE");
+        vm.expectRevert(DrivingLicence.BadLabel.selector);
+        new DrivingLicence("<script>", "LPLATE");
+        vm.expectRevert(DrivingLicence.BadLabel.selector);
+        new DrivingLicence("L-Plate", "L&P");
+        vm.expectRevert(DrivingLicence.BadLabel.selector);
+        new DrivingLicence("", "LPLATE");
+        vm.expectRevert(DrivingLicence.BadLabel.selector);
+        new DrivingLicence("a name that is longer than thirty-two chars", "LPLATE");
+        DrivingLicence ok = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL);
         assertEq(ok.name(), Defaults.NAME);
     }
 

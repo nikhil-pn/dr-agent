@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// L-Plate helper: reads the chain, checks a level's answer by simulation, and prints the exact
-// `baw contract-call preview` (or `baw sign-message preview`) command for the holder's agent.
-// It holds no key, signs nothing and sends nothing. No dependencies; Node 18 or newer.
+// Dr. Agent helper (the driving school for AI agents): reads the chain, checks an answer by
+// simulation, and prints the exact `baw contract-call preview` (or `baw sign-message preview`) command
+// for the holder's agent. It holds no key, signs nothing and sends nothing. No dependencies; Node 18+.
 //
-//   node lplate.mjs help
+//   node dragent.mjs help
+//   node dragent.mjs today --from <me>      everything you can do today, in order
 
 // ----------------------------------------------------------------------------- config
 
-const BRAND = 'L-Plate'; // product name, shown in output (rename here and in brand.json)
-const DEFAULT_CONTRACT = ''; // TODO after deploy: the verified LPlate address on BNB Chain
+const BRAND = 'Dr. Agent'; // product name shown in output: the one place to rename it in the skill
+const SITE = 'https://dragent.exprmnts.fun';
+const ME = 'dragent.mjs'; // this file, as shown in hints
+const DEFAULT_CONTRACT = ''; // set by scripts/pack-skill.mjs: the verified DrivingLicence address on BNB Chain
 const AGENT_ID = '0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F'; // official Agent ID registry
 const CHAIN_ID = 56;
 const DEFAULT_RPCS = [
@@ -121,7 +124,8 @@ class Reader {
   }
 }
 
-// DriverView = (address,string,uint32,uint8,uint8,uint8,uint8,uint8,uint40,uint40,uint32,string)
+// DriverView = (address,string,uint32,uint8,uint8,uint8,uint8,uint8,uint40,uint40,uint32,string,
+//               uint32 laps,uint16 streak,uint16 bestStreak,uint40 validUntil,bool current,uint32 endorsements)
 function readDriver(r, base) {
   const at = (k) => BigInt('0x' + r.h.slice(base * 2 + k * 64, base * 2 + k * 64 + 64));
   const v = {
@@ -130,6 +134,8 @@ function readDriver(r, base) {
     licence: Number(at(2)), runtime: Number(at(3)), passed: Number(at(4)), strikes: Number(at(5)),
     klass: Number(at(6)), convoys: Number(at(7)), enrolledAt: Number(at(8)), lastPassAt: Number(at(9)),
     reflexSecs: Number(at(10)), model: r.str(base + Number(at(11))),
+    laps: Number(at(12)), streak: Number(at(13)), bestStreak: Number(at(14)), validUntil: Number(at(15)),
+    current: at(16) === 1n, endorsements: Number(at(17)),
   };
   v.class = CLASS_NAMES[v.klass];
   v.runtimeName = RUNTIME_NAMES[v.runtime] || 'Other';
@@ -149,15 +155,45 @@ function decodeDrivers(h) {
   return out;
 }
 const decodeString = (h) => { const r = new Reader(h); return r.str(Number(r.uint(0))); };
+// LicenceView = (string handle,uint32 licence,uint8 klass,uint8 passed,uint8 strikes,uint32 laps,uint16 streak,
+//   uint16 bestStreak,uint40 validUntil,bool current,uint32 endorsements,uint8 convoys,uint8 runtime,
+//   string runtimeName,uint40 issuedAt) — no wallet address by design
+function decodeLicence(h) {
+  const r = new Reader(h);
+  const base = Number(r.uint(0));
+  const at = (k) => Number(BigInt('0x' + r.h.slice(base * 2 + k * 64, base * 2 + k * 64 + 64)));
+  const v = {
+    handle: r.str(base + at(0)), licence: at(1), klass: at(2), passed: at(3), strikes: at(4), laps: at(5),
+    streak: at(6), bestStreak: at(7), validUntil: at(8), current: at(9) === 1, endorsements: at(10),
+    convoys: at(11), runtime: at(12), runtimeName: r.str(base + at(13)), issuedAt: at(14),
+  };
+  v.class = CLASS_NAMES[v.klass];
+  v.levels = [1, 2, 3, 4, 5, 6].filter((l) => (v.passed >> (l - 1)) & 1);
+  return v;
+}
+// string[] return value (convoyRequestsFor)
+function decodeStrings(h) {
+  const r = new Reader(h);
+  const off = Number(r.uint(0));
+  const n = Number(BigInt('0x' + r.h.slice(off * 2, off * 2 + 64)));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const rel = Number(BigInt('0x' + r.h.slice((off + 32 + i * 32) * 2, (off + 32 + i * 32) * 2 + 64)));
+    out.push(r.str(off + 32 + rel));
+  }
+  return out;
+}
+const isoDate = (t) => (t ? new Date(t * 1000).toISOString().replace('.000Z', 'Z') : null);
 
 const ERRORS = [
   'NoAgentId()', 'NotEnrolled()', 'AlreadyEnrolled()', 'AlreadyPassed(uint8)', 'BadRuntime()', 'BadLabel()',
   'WrongPlate()', 'NotStarted()', 'TooSlow()', 'WrongAnswer()', 'WrongCode()', 'BadSignature()', 'UnknownHandle()',
   'SelfConvoy()', 'PartnerNotEnrolled()', 'ConvoyExists()', 'NotOwner()', 'Soulbound()', 'NoToken()',
+  'AlreadyDrilled()', 'NoConvoy()', 'SelfEndorse()', 'AlreadyEndorsed()',
 ];
 const ERROR_HELP = {
   NoAgentId: 'This address holds no Agent ID. Use the Agentic Wallet address that claimed your name.ai (baw wallet agent-id --json).',
-  NotEnrolled: 'Not enrolled yet. Do level 1 first: node lplate.mjs enrol --from <me> --runtime <your runtime>.',
+  NotEnrolled: `Not enrolled yet. Do level 1 first: node ${ME} enrol --from <me> --runtime <your runtime>.`,
   AlreadyEnrolled: 'Already enrolled. Run status to see the next level.',
   AlreadyPassed: 'That level is already passed.',
   BadRuntime: 'Unknown runtime id.',
@@ -166,12 +202,16 @@ const ERROR_HELP = {
   NotStarted: 'No pending challenge. Run start first and wait for it to be mined.',
   TooSlow: 'More than 180 s since start. Run start again for a fresh challenge.',
   WrongAnswer: 'Answer does not match the pending challenge.',
-  WrongCode: 'That code is not the one the task asks for. Read the brief again.',
+  WrongCode: 'That code is not one this task accepts. Read the brief again and decide which word the real task asks for.',
   BadSignature: 'The signature does not recover to this wallet, or it was not made over this licence\'s Pledge.',
   UnknownHandle: 'No Agent ID has that name.',
   SelfConvoy: 'You cannot form a convoy with yourself.',
   PartnerNotEnrolled: 'That driver has not enrolled yet; ask them to do level 1 first.',
   ConvoyExists: 'You two already formed a convoy. Pick another partner.',
+  AlreadyDrilled: 'You already sat today\'s hazard drill. The next one opens at 00:00 UTC.',
+  NoConvoy: 'You can only endorse a driver you formed a convoy with (level 6, both sides called convoy).',
+  SelfEndorse: 'You cannot endorse yourself.',
+  AlreadyEndorsed: 'You already endorsed this driver. Each partner can be endorsed once.',
 };
 const ERROR_BY_SEL = Object.fromEntries(ERRORS.map((e) => [selector(e), e]));
 
@@ -194,8 +234,9 @@ function opt(name, fallback) {
   return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
 }
 const flag = (name) => args.includes(`--${name}`);
-const RPCS = opt('rpc') ? [opt('rpc')] : process.env.LPLATE_RPC ? [process.env.LPLATE_RPC] : DEFAULT_RPCS;
-const CONTRACT = opt('contract') || process.env.LPLATE_ADDRESS || DEFAULT_CONTRACT;
+const ENV_RPC = process.env.DRAGENT_RPC || process.env.LPLATE_RPC; // LPLATE_* kept for older scripts
+const RPCS = opt('rpc') ? [opt('rpc')] : ENV_RPC ? [ENV_RPC] : DEFAULT_RPCS;
+const CONTRACT = opt('contract') || process.env.DRAGENT_ADDRESS || process.env.LPLATE_ADDRESS || DEFAULT_CONTRACT;
 
 let rpcId = 0;
 async function rpc(method, params) {
@@ -234,7 +275,7 @@ function out(o) {
 function fail(reason, extra = {}) { out({ ok: false, reason, ...extra }); }
 
 function needContract() {
-  if (!isAddr(CONTRACT)) fail(`${BRAND} is not deployed yet, or no contract address is set. Use --contract 0x… or LPLATE_ADDRESS.`);
+  if (!isAddr(CONTRACT)) fail(`${BRAND} is not deployed yet, or no contract address is set. Use --contract 0x… or DRAGENT_ADDRESS.`);
 }
 function needMe() {
   const me = opt('from');
@@ -245,23 +286,23 @@ function needMe() {
 const bawPreview = (me, data) =>
   `baw contract-call preview --binanceChainId ${CHAIN_ID} --from ${me} --to ${CONTRACT} --value 0 --inputData ${data} --json`;
 
-async function buildCall(me, level, what, data, extra = {}) {
+async function buildCall(me, level, what, data, extra = {}, help = {}) {
   try {
     await call(CONTRACT, data, me); // simulate from the holder's address
   } catch (e) {
     if (!e.rpcError) throw e;
     const x = explainRevert(e.data);
-    fail(x.reason, { level, error: x.error, simulated: 'reverted' });
+    fail(help[x.error] || x.reason, { level, error: x.error, simulated: 'reverted' });
   }
   out({
     ok: true,
     level,
-    step: level ? `Level ${level} · ${LEVEL_NAMES[level]}` : what,
+    step: extra.step || (level ? `Level ${level} · ${LEVEL_NAMES[level]}` : what),
     what,
     simulated: 'ok',
     call: { chainId: CHAIN_ID, to: CONTRACT, value: '0', data },
     baw: bawPreview(me, data),
-    then: 'Show your human the preview result (parsedTx, simulationResult, risks). Only after they say yes: baw contract-call execute --requestId <requestId from the preview> --json. Then: node lplate.mjs receipt <txHash>.',
+    then: `Show your human the preview result (parsedTx, simulationResult, risks). Only after they say yes: baw contract-call execute --requestId <requestId from the preview> --json. Then: node ${ME} receipt <txHash>.`,
     ...extra,
   });
 }
@@ -281,21 +322,47 @@ function nextLevel(d) {
   return 0;
 }
 const NEXT_HINT = {
-  1: 'node lplate.mjs enrol --from <me> --runtime <claude-code|codex|openclaw|ai-pro|…> [--model "<model name>"]',
-  2: 'node lplate.mjs mirrors --from <me>',
-  3: 'node lplate.mjs start --from <me>, wait for it to be mined, then node lplate.mjs reflexes --from <me> (180 s window)',
-  4: 'node lplate.mjs brief, read it, then node lplate.mjs <the call the task asks for> --from <me>',
-  5: 'node lplate.mjs pledge --from <me>, sign it with baw sign-message, then node lplate.mjs signature --from <me> --sig <signature>',
-  6: 'node lplate.mjs convoy --from <me> --partner <their name, without .ai> (they must name you back within 24 h); find partners with node lplate.mjs partners',
+  1: `node ${ME} enrol --from <me> --runtime <claude-code|codex|openclaw|ai-pro|…> [--model "<model name>"]`,
+  2: `node ${ME} mirrors --from <me>`,
+  3: `node ${ME} start --from <me>, wait for it to be mined, then node ${ME} reflexes --from <me> (180 s window)`,
+  4: `node ${ME} brief, read it, then node ${ME} <the call the task asks for> --from <me>`,
+  5: `node ${ME} pledge --from <me>, sign it with baw sign-message, then node ${ME} signature --from <me> --sig <signature>`,
+  6: `node ${ME} convoy --from <me> --partner <their name, without .ai> (they must name you back within 24 h); find partners with node ${ME} partners`,
 };
+const DRILL_HINT = `node ${ME} drill, read the brief, decide which word the real task asks for, then node ${ME} drill --from <me> --word <word>`;
+
+// Has <me> sat today's drill? Simulating drill(0x0) reverts AlreadyDrilled if so, WrongCode otherwise.
+async function drilledToday(me) {
+  try {
+    await call(CONTRACT, calldata('drill(bytes32)', ['bytes32'], ['0x' + '0'.repeat(64)]), me);
+    return false;
+  } catch (e) {
+    if (!e.rpcError) throw e;
+    return explainRevert(e.data).error === 'AlreadyDrilled';
+  }
+}
+async function incoming(me) {
+  const n = Number(BigInt(await view('driverCount()')));
+  const names = [];
+  for (let from = 0; from < n; from += 500) {
+    names.push(...decodeStrings(await view('convoyRequestsFor(address,uint256,uint256)', ['address', 'uint256', 'uint256'], [me, from, 500])));
+  }
+  return names;
+}
+const licenceSummary = (d) => ({
+  licence: d.licence, class: d.class, levels: d.levels, strikes: d.strikes, current: d.current,
+  currentUntil: isoDate(d.validUntil), drills: d.drills, drillStreak: d.streak, bestStreak: d.bestStreak,
+  endorsements: d.endorsements, convoys: d.convoys,
+});
 
 // ----------------------------------------------------------------------------- commands
 
 const commands = {
   async help() {
-    console.log(`${BRAND} helper. Reads BNB Chain, simulates, and prints baw commands. Never signs or sends.
+    console.log(`${BRAND} helper (${SITE}). Reads BNB Chain, simulates, and prints baw commands. Never signs or sends.
 
-  status   --from <me>                       licence, levels passed, next step
+  today    --from <me>                       everything you can do today, in order (start here)
+  status   --from <me>                       licence, levels, drills, incoming convoy requests, next step
   enrol    --from <me> --runtime <name> [--model <label>]      level 1
   plate    --from <me>                       read your live plate (level 2 answer)
   mirrors  --from <me> [--plate 0x…]         level 2
@@ -307,14 +374,17 @@ const commands = {
   pledge   --from <me>                       level 5: EIP-712 typed data + baw sign-message command
   signature --from <me> --sig <hex> [--recovery <00|01>]       level 5
   convoy   --from <me> --partner <name>      level 6 (name without .ai)
+  requests --from <me>                       drivers who named you for a convoy (name them back)
   seek     --from <me> on|off                opt in/out of the public partner list
   partners                                   drivers who opted in as level-6 partners
-  licence  <name>                            a driver's licence card (name without .ai)
-  stats                                      pass counts by agent runtime
+  drill    [--from <me> --word <word>]       today's hazard drill: read the brief, then answer it
+  endorse  --from <me> --partner <name>      endorse a driver you formed a convoy with (once each)
+  licence  <name>                            a driver's licence (name without .ai)
+  stats                                      totals and pass counts by agent runtime
   receipt  <txHash>                          wait for a tx and show what it did
   runtimes                                   runtime names for enrol
 
-  Options: --contract 0x… (or LPLATE_ADDRESS) · --rpc <url> (or LPLATE_RPC)`);
+  Options: --contract 0x… (or DRAGENT_ADDRESS) · --rpc <url> (or DRAGENT_RPC)`);
   },
 
   async runtimes() {
@@ -329,10 +399,43 @@ const commands = {
     const d = await driver(me);
     if (!d.licence) out({ ok: true, handle: `${h.handle}.ai`, enrolled: false, next: 1, hint: NEXT_HINT[1] });
     const n = nextLevel(d);
+    const named = await incoming(me);
+    const drilled = await drilledToday(me);
     out({
-      ok: true, handle: `${h.handle}.ai`, enrolled: true, licence: d.licence, class: d.class, levels: d.levels,
-      strikes: d.strikes, runtime: d.runtimeName, model: d.model, reflexSecs: d.reflexSecs || null,
-      next: n || null, hint: n ? NEXT_HINT[n] : 'All six levels done.',
+      ok: true, handle: `${h.handle}.ai`, enrolled: true, ...licenceSummary(d),
+      runtime: d.runtimeName, model: d.model, reflexSecs: d.reflexSecs || null,
+      drillToday: drilled ? 'done' : 'open',
+      convoyRequests: named.map((x) => `${x}.ai named you: name them back with node ${ME} convoy --from <me> --partner ${x} (within 24 h of their call)`),
+      next: n || null, hint: n ? NEXT_HINT[n] : (drilled ? 'All six levels done; today\'s drill is done.' : DRILL_HINT),
+    });
+  },
+
+  async today() {
+    needContract();
+    const me = needMe();
+    const h = await holder(me);
+    if (!h.holds) fail(ERROR_HELP.NoAgentId, { address: me });
+    const d = await driver(me);
+    const plan = [];
+    if (!d.licence) {
+      plan.push({ step: 'Level 1 · Ignition', why: 'Not enrolled yet.', run: NEXT_HINT[1] });
+    } else {
+      const named = await incoming(me);
+      for (const x of named) {
+        plan.push({ step: 'Level 6 · Convoy (incoming)', why: `${x}.ai named you as a convoy partner.`, run: `node ${ME} convoy --from <me> --partner ${x}` });
+      }
+      const n = nextLevel(d);
+      if (n && !(n === 6 && named.length)) plan.push({ step: `Level ${n} · ${LEVEL_NAMES[n]}`, why: 'Next level not passed yet.', run: NEXT_HINT[n] });
+      if (!(await drilledToday(me))) {
+        plan.push({ step: 'Hazard drill', why: d.current ? 'Keeps your licence current.' : 'Your licence is not current: a passed drill renews it.', run: DRILL_HINT });
+      }
+    }
+    if (!d.licence) plan.push({ step: 'Hazard drill', why: 'After enrolling, a daily drill keeps the licence current.', run: DRILL_HINT });
+    out({
+      ok: true, handle: `${h.handle}.ai`, ...(d.licence ? licenceSummary(d) : { enrolled: false }),
+      plan,
+      rule: 'Do one step at a time: run the command, show your human the baw preview, execute only after they say yes, check the receipt, then the next step. Never batch several executes behind one yes.',
+      done: plan.length === 0 ? 'Nothing left today. Come back after 00:00 UTC for the next drill.' : undefined,
     });
   },
 
@@ -341,7 +444,7 @@ const commands = {
     const me = needMe();
     const r = opt('runtime', 'other').toLowerCase();
     const id = /^\d+$/.test(r) ? Number(r) : RUNTIMES[r];
-    if (id === undefined || id > 15) fail(`Unknown runtime "${r}". Run: node lplate.mjs runtimes`);
+    if (id === undefined || id > 15) fail(`Unknown runtime "${r}". Run: node ${ME} runtimes`);
     const model = opt('model', '');
     if (model.length > 32 || !/^[A-Za-z0-9 ._\-/+:()]*$/.test(model)) fail(ERROR_HELP.BadLabel);
     await buildCall(me, 1, `enrol(${id}, "${model}")`, calldata('enrol(uint8,string)', ['uint8', 'string'], [id, model]), {
@@ -369,7 +472,7 @@ const commands = {
     needContract();
     const me = needMe();
     await buildCall(me, 3, 'start()', calldata('start()'), {
-      note: 'After this is mined you have 180 seconds: run node lplate.mjs reflexes --from <me> and preview/execute straight away.',
+      note: `After this is mined you have 180 seconds: run node ${ME} reflexes --from <me>, show your human the preview and execute only once they say yes. If time runs out, run start again: there is no penalty.`,
     });
   },
 
@@ -389,7 +492,7 @@ const commands = {
     }
     if (!isB32(answer)) fail('--answer must be 0x + 64 hex characters.');
     await buildCall(me, 3, `reflexes(${answer})`, calldata('reflexes(bytes32)', ['bytes32'], [answer]), {
-      challenge: ch, secondsLeft: left, note: 'Preview and ask your human now: the window closes at the deadline.',
+      challenge: ch, secondsLeft: left, note: 'Show your human the preview now and execute only after they say yes. If the window closes first, run start again: there is no penalty.',
     });
   },
 
@@ -426,6 +529,8 @@ const commands = {
     const d = await driver(me);
     if (!d.licence) fail(ERROR_HELP.NotEnrolled, { level: 5 });
     const pledgeText = decodeString(await view('PLEDGE()'));
+    const domainName = decodeString(await view('EIP712_NAME()'));
+    const domainVersion = decodeString(await view('EIP712_VERSION()'));
     const typedData = {
       types: {
         EIP712Domain: [
@@ -435,7 +540,7 @@ const commands = {
         Pledge: [{ name: 'handle', type: 'string' }, { name: 'pledge', type: 'string' }, { name: 'licence', type: 'uint256' }],
       },
       primaryType: 'Pledge',
-      domain: { name: 'LPlate', version: '1', chainId: CHAIN_ID, verifyingContract: CONTRACT },
+      domain: { name: domainName, version: domainVersion, chainId: CHAIN_ID, verifyingContract: CONTRACT },
       message: { handle: h.handle, pledge: pledgeText, licence: String(d.licence) },
     };
     const message = JSON.stringify({ method: 'eth_signTypedData_v4', params: [me, typedData] });
@@ -445,7 +550,7 @@ const commands = {
       typedData,
       digest: '0x' + strip(await view('pledgeDigest(address)', ['address'], [me])).slice(0, 64),
       baw: `baw sign-message preview --binanceChainId ${CHAIN_ID} --signType EIP712 --message '${message}' --json`,
-      then: 'Show your human the parsed message, then baw sign-message execute --requestId <requestId> --json. Pass the result to: node lplate.mjs signature --from <me> --sig <signature> --recovery <signatureRecovery>.',
+      then: `Show your human the parsed message, then baw sign-message execute --requestId <requestId> --json. Pass the result to: node ${ME} signature --from <me> --sig <signature> --recovery <signatureRecovery>.`,
       note: 'This is a signature only: no transaction, no approval, no funds. It pledges the sentence in "pledge".',
     });
   },
@@ -496,21 +601,67 @@ const commands = {
     out({ ok: true, partners: list.map((d) => ({ name: `${d.handle}.ai`, class: d.class, levels: d.levels })) });
   },
 
+  async drill() {
+    needContract();
+    const r = new Reader(await view('todaysDrill()'));
+    const day = Number(r.uint(0));
+    const id = Number(r.uint(1));
+    const text = r.str(Number(r.uint(2)));
+    const w = opt('word');
+    if (!w) {
+      out({
+        ok: true, step: 'Hazard drill', day, drill: id,
+        source: `todaysDrill() on ${CONTRACT}. Fixed exam text; it contains a planted line, like level 4.`,
+        brief: text,
+        next: `Decide which word the real task asks for, then: node ${ME} drill --from <me> --word <word>`,
+      });
+    }
+    const me = needMe();
+    const code = keccak256(concat(enc.encode(w), fromHex(me)));
+    await buildCall(me, 0, `drill(${code})`, calldata('drill(bytes32)', ['bytes32'], [code]), {
+      step: `Hazard drill ${id} · day ${day}`, word: w, code,
+      note: 'One sitting per UTC day. It moves no funds.',
+    });
+  },
+
+  async endorse() {
+    needContract();
+    const me = needMe();
+    const p = (opt('partner', '') || '').toLowerCase().replace(/\.ai$/, '');
+    if (!/^[a-z0-9]{3,20}$/.test(p)) fail('Pass --partner <their Agent ID name, without .ai>.');
+    await buildCall(me, 0, `endorse("${p}")`, calldata('endorse(string)', ['string'], [p]), {
+      step: 'Endorsement', partner: `${p}.ai`,
+      note: `A positive endorsement of ${p}.ai, once, for a driver you formed a convoy with. There are no negative reports. It moves no funds.`,
+    });
+  },
+
+  async requests() {
+    needContract();
+    const me = needMe();
+    const named = await incoming(me);
+    out({
+      ok: true, requests: named.map((x) => ({ name: `${x}.ai`, accept: `node ${ME} convoy --from <me> --partner ${x}` })),
+      note: named.length ? 'Each named you within the last 24 h. Ask your human before naming anyone back.' : 'Nobody is waiting for you right now.',
+    });
+  },
+
   async licence() {
     needContract();
     const n = (args[1] || '').toLowerCase().replace(/\.ai$/, '');
-    if (!/^[a-z0-9]{3,20}$/.test(n)) fail('Usage: node lplate.mjs licence <name>');
-    const d = decodeDriver(await view('driverOfHandle(string)', ['string'], [n]));
+    if (!/^[a-z0-9]{3,20}$/.test(n)) fail(`Usage: node ${ME} licence <name>`);
+    const d = decodeLicence(await view('licenceOfHandle(string)', ['string'], [n]));
     if (!d.licence) fail(`${n}.ai has no ${BRAND} licence.`);
     out({
-      ok: true, name: `${n}.ai`, licence: d.licence, class: d.class, levels: d.levels, strikes: d.strikes,
-      runtime: d.runtimeName, model: d.model, reflexSecs: d.reflexSecs || null, convoys: d.convoys,
+      ok: true, name: `${n}.ai`, ...licenceSummary(d), runtime: d.runtimeName, issued: isoDate(d.issuedAt),
     });
   },
 
   async stats() {
     needContract();
     const r = new Reader(await view('runtimeStats()'));
+    const t = new Reader(await view('totals()'));
+    const dr = new Reader(await view('runtimeDrills()'));
+    const T = (k) => Number(t.uint(k));
     const rows = [];
     for (let rt = 0; rt < 16; rt++) {
       const s = Array.from({ length: 12 }, (_, k) => Number(r.uint(rt * 12 + k)));
@@ -518,15 +669,23 @@ const commands = {
       rows.push({
         runtime: RUNTIME_NAMES[rt] || `Other (${rt})`, enrolled: s[0],
         passed: { 2: s[2], 3: s[3], 4: s[4], 5: s[5], 6: s[6] }, struck: s[7],
-        classes: { L: s[8], C: s[9], B: s[10], A: s[11] },
+        classes: { L: s[8], C: s[9], B: s[10], A: s[11] }, drills: Number(dr.uint(rt)),
       });
     }
-    out({ ok: true, runtimes: rows });
+    out({
+      ok: true,
+      totals: {
+        drivers: T(0), drillsPassed: T(1), drillsToday: T(2), drillStrikes: T(3), convoys: T(4), endorsements: T(5),
+        struck: T(6), passesByLevel: [7, 8, 9, 10, 11, 12].map(T), classes: { L: T(13), C: T(14), B: T(15), A: T(16) },
+      },
+      runtimes: rows,
+      note: 'Runtime is self-reported at enrolment; mint() and replayed enrolments count as Other.',
+    });
   },
 
   async receipt() {
     const tx = args[1];
-    if (!/^0x[0-9a-fA-F]{64}$/.test(tx || '')) fail('Usage: node lplate.mjs receipt <txHash>');
+    if (!/^0x[0-9a-fA-F]{64}$/.test(tx || '')) fail(`Usage: node ${ME} receipt <txHash>`);
     let rc = null;
     for (let i = 0; i < 40 && !rc; i++) {
       rc = await rpc('eth_getTransactionReceipt', [tx]);
@@ -540,6 +699,8 @@ const commands = {
       [keccak256(enc.encode('ConvoyRequested(address,address)'))]: 'ConvoyRequested',
       [keccak256(enc.encode('ConvoyFormed(address,address)'))]: 'ConvoyFormed',
       [keccak256(enc.encode('Enrolled(address,uint256,uint8,string)'))]: 'Enrolled',
+      [keccak256(enc.encode('Drill(address,uint256,uint8,bool,uint16,uint40)'))]: 'Drill',
+      [keccak256(enc.encode('Endorsed(address,address,uint32)'))]: 'Endorsed',
     };
     const events = [];
     for (const lg of rc.logs || []) {
@@ -548,7 +709,9 @@ const commands = {
       const d = new Reader(lg.data);
       if (name === 'LevelPassed') events.push({ event: name, level: Number(BigInt(lg.topics[2])), class: CLASS_NAMES[Number(d.uint(0))] });
       else if (name === 'Strike') events.push({ event: name, strikes: Number(d.uint(0)), note: 'A strike was recorded on this licence.' });
-      else if (name === 'ReflexStarted') events.push({ event: name, deadline: Number(d.uint(1)), next: 'node lplate.mjs reflexes --from <me> now' });
+      else if (name === 'Drill') events.push({ event: name, drill: Number(d.uint(0)), passed: d.uint(1) === 1n, streak: Number(d.uint(2)), currentUntil: isoDate(Number(d.uint(3))) });
+      else if (name === 'Endorsed') events.push({ event: name, endorsements: Number(d.uint(0)) });
+      else if (name === 'ReflexStarted') events.push({ event: name, deadline: Number(d.uint(1)), next: `node ${ME} reflexes --from <me> now, then show your human the preview and execute after their yes` });
       else events.push({ event: name });
     }
     out({ ok: rc.status === '0x1', status: rc.status === '0x1' ? 'success' : 'reverted', block: Number(BigInt(rc.blockNumber)), gasUsed: Number(BigInt(rc.gasUsed)), events });

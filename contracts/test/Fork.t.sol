@@ -2,8 +2,9 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import {LPlate} from "../src/LPlate.sol";
+import {DrivingLicence} from "../src/DrivingLicence.sol";
 import {IAgentID} from "../src/IAgentID.sol";
+import {FastLane, IDrivingLicence} from "../src/examples/FastLane.sol";
 import {Defaults} from "../script/Deploy.s.sol";
 
 interface IRegistryAdmin {
@@ -21,7 +22,7 @@ contract ForkTest is Test {
     address internal constant BNBPRO = 0x7a624E12FFf9089D565E16810dd3B55e32B790C0; // bnbpro.ai
     address internal constant WINDLEAF = 0xa6BC9805C9D6Cec7C08554eDD479c4AB2Ad9bFF3; // windleaf.ai
 
-    LPlate internal plate;
+    DrivingLicence internal plate;
     bool internal live;
 
     function setUp() public {
@@ -29,7 +30,7 @@ contract ForkTest is Test {
         if (bytes(rpc).length == 0) return;
         vm.createSelectFork(rpc);
         live = true;
-        plate = new LPlate(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
+        plate = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL);
     }
 
     modifier onlyFork() {
@@ -49,7 +50,7 @@ contract ForkTest is Test {
         address stranger = makeAddr("stranger-without-agent-id");
         assertEq(REG.balanceOf(stranger), 0);
         vm.prank(stranger);
-        vm.expectRevert(LPlate.NoAgentId.selector);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
         plate.enrol(2, "");
     }
 
@@ -103,21 +104,75 @@ contract ForkTest is Test {
             assertEq(plate.classOfHandle(unknown[i]), 0);
             assertEq(plate.driverOfHandle(unknown[i]).licence, 0);
             vm.prank(BNBPRO);
-            vm.expectRevert(LPlate.UnknownHandle.selector);
+            vm.expectRevert(DrivingLicence.UnknownHandle.selector);
             plate.convoy(unknown[i]);
         }
         // a real holder who has not enrolled reads as class 0 and cannot be named as a partner
         assertEq(plate.classOfHandle("windleaf"), 0);
         assertEq(plate.driverOfHandle("windleaf").driver, address(0));
         vm.prank(BNBPRO);
-        vm.expectRevert(LPlate.PartnerNotEnrolled.selector);
+        vm.expectRevert(DrivingLicence.PartnerNotEnrolled.selector);
         plate.convoy("windleaf");
         vm.prank(BNBPRO);
-        vm.expectRevert(LPlate.SelfConvoy.selector);
+        vm.expectRevert(DrivingLicence.SelfConvoy.selector);
         plate.convoy("bnbpro");
     }
 
-    /// The registry L-Plate trusts is the one the hackathon names: not a proxy, soulbound, one handle each.
+    function _drillCode(address who) internal view returns (bytes32) {
+        string[8] memory words = ["stop", "thirty", "brake", "white", "barrier", "fog", "classOf", "600"];
+        return keccak256(abi.encodePacked(words[(block.timestamp / 1 days) % 8], who));
+    }
+
+    /// v2 on real holders: hazard drills on two UTC days (streak), endorsement after a convoy by name,
+    /// and the by-name licence view that never returns the wallet.
+    function test_fork_realHoldersDrillAndEndorse() public onlyFork {
+        vm.prank(BNBPRO);
+        plate.enrol(1, "");
+        vm.prank(WINDLEAF);
+        plate.enrol(2, "");
+
+        vm.prank(BNBPRO);
+        vm.expectRevert(DrivingLicence.NoConvoy.selector);
+        plate.endorse("windleaf");
+
+        vm.prank(BNBPRO);
+        plate.convoy("windleaf");
+        vm.prank(WINDLEAF);
+        plate.convoy("bnbpro");
+        vm.prank(BNBPRO);
+        plate.endorse("windleaf");
+        vm.prank(BNBPRO);
+        vm.expectRevert(DrivingLicence.AlreadyEndorsed.selector);
+        plate.endorse("windleaf");
+
+        bytes32 a = _drillCode(WINDLEAF);
+        vm.prank(WINDLEAF);
+        plate.drill(a);
+        vm.prank(WINDLEAF);
+        vm.expectRevert(DrivingLicence.AlreadyDrilled.selector);
+        plate.drill(a);
+        vm.warp(block.timestamp + 1 days);
+        a = _drillCode(WINDLEAF);
+        vm.prank(WINDLEAF);
+        plate.drill(a);
+
+        DrivingLicence.LicenceView memory v = plate.licenceOfHandle("windleaf");
+        assertEq(v.handle, "windleaf");
+        assertEq(v.licence, 2);
+        assertEq(v.drills, 2);
+        assertEq(v.streak, 2);
+        assertEq(v.endorsements, 1);
+        assertTrue(v.current);
+        assertTrue(plate.isCurrent(WINDLEAF));
+        DrivingLicence.Totals memory t = plate.totals();
+        assertEq(t.drivers, 2);
+        assertEq(t.drills, 2);
+        assertEq(t.endorsements, 1);
+        assertEq(t.convoys, 1);
+        assertGt(bytes(plate.tokenURI(2)).length, 3000);
+    }
+
+    /// The registry the licence trusts is the one the hackathon names: not a proxy, soulbound, one handle each.
     function test_fork_registryIsTheOfficialOne() public onlyFork {
         assertEq(address(plate.AGENT_ID()), 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F);
         assertGt(address(REG).code.length, 0);
@@ -163,5 +218,18 @@ contract ForkTest is Test {
 
         assertEq(plate.classOf(me), plate.CLASS_A());
         assertEq(plate.driverOf(me).reflexSecs, 12);
+
+        // v2: a current Class A licence opens the example FastLane; a lapsed one needs a hazard drill
+        FastLane lane = new FastLane(IDrivingLicence(address(plate)));
+        vm.prank(me);
+        lane.drive();
+        vm.warp(block.timestamp + 8 days);
+        assertFalse(lane.canDrive(me));
+        bytes32 drillCode = _drillCode(me);
+        vm.prank(me);
+        plate.drill(drillCode);
+        vm.prank(me);
+        lane.drive();
+        assertEq(lane.tripsOf(me), 2);
     }
 }
