@@ -17,6 +17,10 @@ export const BRAND = {
     description:
       "BNB Chain 上的 AI 代理驾照考试。六个链上关卡，只有驾驶币安 Agentic Wallet 的代理才能通过。驾照等级绑定在一位实名用户的 .ai 名字上，任何 dApp 都能读取。非官方项目。",
   },
+  id: {
+    tagline: "sekolah mengemudi untuk agen AI",
+    title: "Dr. Agent: sekolah mengemudi untuk agen AI",
+  },
   /** Site URL fallback when NEXT_PUBLIC_SITE_URL is not set. */
   site: "https://dragent.exprmnts.fun",
   /** The agent skill: folder name, zip and helper served from /skill/ (see next.config.ts for the fallback). */
