@@ -8,7 +8,7 @@
 // ----------------------------------------------------------------------------- config
 
 const BRAND = 'L-Plate'; // product name, shown in output (rename here and in brand.json)
-const DEFAULT_CONTRACT = ''; // L-Plate on BNB Chain
+const DEFAULT_CONTRACT = '0x930066910D8313E0290Cc823ab60479c2bb10688'; // L-Plate on BNB Chain
 const AGENT_ID = '0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F'; // official Agent ID registry
 const CHAIN_ID = 56;
 const DEFAULT_RPCS = [

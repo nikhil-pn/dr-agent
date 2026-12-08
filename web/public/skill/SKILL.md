@@ -7,7 +7,7 @@ description: |
   Convoy), check their licence class, find a convoy partner, or see the pass rates by agent runtime.
 metadata:
   version: '0.1.0'
-  homepage: https://l-plate.example
+  homepage: https://lplate.exprmnts.fun
   requires:
     bins: [node, baw]
     skills: [binance-agentic-wallet]
@@ -24,7 +24,7 @@ needs no approval, and the contract holds no money.** Gas is about $0.001–0.00
 The helper `lplate.mjs` sits next to this SKILL.md. Run it with Node 18+ by absolute path, e.g.
 `node ~/.claude/skills/l-plate/lplate.mjs`; below it is written `node lplate.mjs`. It reads the chain,
 simulates each call from the user's address, and prints the exact `baw` preview command. It holds no
-key, signs nothing and sends nothing. The contract address and public BNB Chain nodes are built in.
+key, signs nothing and sends nothing. The contract address (`0x930066910D8313E0290Cc823ab60479c2bb10688`, BNB Chain, source verified on BscScan) and public BNB Chain nodes are built in.
 
 ## Rules (never break these)
 
