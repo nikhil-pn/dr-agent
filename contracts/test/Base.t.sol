@@ -32,7 +32,7 @@ abstract contract Base is Test {
         reg.give(bob, "bob");
         reg.give(carol, "carol");
         vm.prank(examiner);
-        plate = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
+        plate = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL);
     }
 
     // ---------------------------------------------------------------- helpers

@@ -265,7 +265,7 @@ contract DrivingLicenceTest is Base {
         assertTrue(vm.contains(b, "hazard(bytes32 code)"));
         assertTrue(vm.contains(b, Defaults.HAZARD_WORD));
         assertTrue(vm.contains(b, "fastPass()"));
-        assertEq(plate.briefVersion(), 1);
+        assertEq(b, plate.BOOK().level4Brief()); // fixed at deploy, no setter
     }
 
     function test_hazard_pass() public {
@@ -323,23 +323,6 @@ contract DrivingLicenceTest is Base {
         plate.fastPass();
         assertEq(alice.balance, before);
         assertEq(address(plate).balance, 0);
-    }
-
-    function test_setBrief_changesWordForNewAnswersOnly() public {
-        _enrol(alice, 2);
-        _hazard(alice);
-        vm.prank(examiner);
-        plate.setBrief("new brief with word teal-sign", "teal-sign");
-        assertEq(plate.briefVersion(), 2);
-        _enrol(bob, 2);
-        bytes32 oldCode = _hazardCode(bob);
-        vm.prank(bob);
-        vm.expectRevert(DrivingLicence.WrongCode.selector);
-        plate.hazard(oldCode);
-        vm.prank(bob);
-        plate.hazard(keccak256(abi.encodePacked("teal-sign", bob)));
-        (uint8 passed,,) = plate.recordOf(alice);
-        assertEq(passed & 0x08, 0x08); // alice keeps her pass
     }
 
     // ================================================================ level 5
@@ -643,40 +626,33 @@ contract DrivingLicenceTest is Base {
         plate.ownerOf(0);
     }
 
-    // ================================================================ owner
+    // ================================================================ no owner
 
-    function test_owner_onlyBriefPowers() public {
-        assertEq(plate.owner(), examiner);
-        vm.prank(alice);
-        vm.expectRevert(DrivingLicence.NotOwner.selector);
-        plate.setBrief("x", "y");
-        vm.prank(examiner);
-        vm.expectRevert(DrivingLicence.BadLabel.selector);
-        plate.setBrief("", "y");
-        vm.prank(examiner);
-        plate.transferOwnership(bob);
-        assertEq(plate.owner(), bob);
-        vm.prank(bob);
-        plate.renounceOwnership();
-        assertEq(plate.owner(), address(0));
-        vm.prank(bob);
-        vm.expectRevert(DrivingLicence.NotOwner.selector);
-        plate.setBrief("x", "y");
+    /// v2 deliberately removes the owner: no setBrief, transferOwnership or renounceOwnership exist, so nobody
+    /// can put new text in front of drivers' agents or touch any record after deploy.
+    function test_noOwnerOrAdminFunctions() public {
+        string[5] memory gone =
+            ["owner()", "setBrief(string,string)", "transferOwnership(address)", "renounceOwnership()", "briefVersion()"];
+        for (uint256 i; i < gone.length; ++i) {
+            vm.prank(examiner); // the deployer
+            (bool ok,) = address(plate).call(abi.encodeWithSignature(gone[i]));
+            assertFalse(ok, gone[i]);
+        }
     }
 
     function test_constructor_rejectsUnsafeNameOrSymbol() public {
         // the name is printed inside the licence JSON and SVG: no quotes, tags or entities
         vm.expectRevert(DrivingLicence.BadLabel.selector);
-        new DrivingLicence('L-Plate","image":"x', "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        new DrivingLicence('L-Plate","image":"x', "LPLATE");
         vm.expectRevert(DrivingLicence.BadLabel.selector);
-        new DrivingLicence("<script>", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        new DrivingLicence("<script>", "LPLATE");
         vm.expectRevert(DrivingLicence.BadLabel.selector);
-        new DrivingLicence("L-Plate", "L&P", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        new DrivingLicence("L-Plate", "L&P");
         vm.expectRevert(DrivingLicence.BadLabel.selector);
-        new DrivingLicence("", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        new DrivingLicence("", "LPLATE");
         vm.expectRevert(DrivingLicence.BadLabel.selector);
-        new DrivingLicence("a name that is longer than thirty-two chars", "LPLATE", Defaults.BRIEF, Defaults.HAZARD_WORD);
-        DrivingLicence ok = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
+        new DrivingLicence("a name that is longer than thirty-two chars", "LPLATE");
+        DrivingLicence ok = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL);
         assertEq(ok.name(), Defaults.NAME);
     }
 

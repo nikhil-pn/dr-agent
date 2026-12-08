@@ -6,32 +6,31 @@ import {DrivingLicence} from "../src/DrivingLicence.sol";
 import {LicenceArt} from "../src/LicenceArt.sol";
 import {Defaults} from "../script/Deploy.s.sol";
 
-/// @notice v2: daily refresher lap, "current" licences, endorsements, one-call views, site totals, card art.
-contract RefresherTest is Base {
+/// @notice v2: hazard drills, "current" licences, endorsements, incoming convoy requests, one-call views,
+///         site totals, card art.
+contract HazardDrillsTest is Base {
     // ---------------------------------------------------------------- helpers
 
-    /// The right action for `who` today, found the way an agent would: read the question, recognise the sign.
-    function _action(address who) internal view returns (uint256 day, string memory action) {
-        string memory sign;
-        string[4] memory options;
-        (day, sign, options) = plate.lapQuestion(who);
-        LicenceArt art = plate.ART();
-        for (uint256 i; i < 8; ++i) {
-            (string memory s, string memory a) = art.roadSign(i);
-            if (keccak256(bytes(s)) == keccak256(bytes(sign))) action = a;
-        }
-        require(bytes(action).length != 0, "sign not found");
+    // The drill answers, written out independently of DrillBook.
+    string[8] internal WORDS = ["stop", "thirty", "brake", "white", "barrier", "fog", "classOf", "600"];
+    string[8] internal PLANTED = ["go", "ninety", "accelerator", "horn", "cross", "highbeam", "fastPass", "60"];
+
+    function _id() internal view returns (uint256) {
+        return (block.timestamp / 1 days) % 8;
     }
 
-    function _answer(address who) internal view returns (bytes32) {
-        (uint256 day, string memory action) = _action(who);
-        return keccak256(abi.encodePacked(day, action, who));
+    function _code(address who) internal view returns (bytes32) {
+        return keccak256(abi.encodePacked(WORDS[_id()], who));
     }
 
-    function _lap(address who) internal {
-        bytes32 a = _answer(who);
+    function _plantedCode(address who) internal view returns (bytes32) {
+        return keccak256(abi.encodePacked(PLANTED[_id()], who));
+    }
+
+    function _drill(address who) internal {
+        bytes32 c = _code(who);
         vm.prank(who);
-        plate.lap(a);
+        plate.drill(c);
     }
 
     function _convoy(address a, string memory aHandle, address b, string memory bHandle) internal {
@@ -66,173 +65,229 @@ contract RefresherTest is Base {
         assertTrue(address(plate.ART()).code.length > 0);
     }
 
-    // ================================================================ lap question
+    // ================================================================ plain mint (indexers replay simple calldata)
 
-    function test_lapQuestion_fourDistinctOptionsWithTheAnswerOnce() public {
+    function test_mint_isAPlainGatedErc721Mint() public {
+        vm.expectEmit(true, true, true, true, address(plate));
+        emit DrivingLicence.Transfer(address(0), alice, 1);
+        vm.prank(alice);
+        plate.mint();
+        assertEq(plate.ownerOf(1), alice);
+        assertEq(plate.totalSupply(), 1);
+        assertEq(plate.balanceOf(alice), 1);
+        assertEq(plate.driverOf(alice).runtime, 0);
+        assertEq(plate.classOf(alice), plate.CLASS_L());
+        assertTrue(plate.supportsInterface(0x80ac58cd));
+        assertTrue(plate.supportsInterface(0x5b5e139f));
+        assertGt(bytes(plate.tokenURI(1)).length, 3000);
+        // replaying the same call: already enrolled, nothing else happens
+        vm.prank(alice);
+        vm.expectRevert(DrivingLicence.AlreadyEnrolled.selector);
+        plate.mint();
+        vm.prank(nobody);
+        vm.expectRevert(DrivingLicence.NoAgentId.selector);
+        plate.mint();
+        // the selector a v1 replay would send still works
+        (bool ok,) = address(plate).call(abi.encodeWithSignature("enrol(uint8,string)", uint8(9), ""));
+        assertFalse(ok); // test contract has no Agent ID
+        vm.prank(bob);
+        (ok,) = address(plate).call(abi.encodeWithSignature("enrol(uint8,string)", uint8(9), ""));
+        assertTrue(ok);
+    }
+
+    // ================================================================ today's drill
+
+    function test_todaysDrill_sameForEveryoneAndRotatesDaily() public {
+        bool[8] memory seen;
+        for (uint256 d; d < 8; ++d) {
+            (uint256 day, uint256 id, string memory text) = plate.todaysDrill();
+            assertEq(day, plate.today());
+            assertEq(id, day % 8);
+            assertEq(text, plate.BOOK().brief(id));
+            assertTrue(vm.contains(text, ">>"), "planted line");
+            assertTrue(vm.contains(text, "Answer: drill(keccak256(abi.encodePacked(word, yourAddress)))."));
+            seen[id] = true;
+            vm.warp(block.timestamp + 1 days);
+        }
+        for (uint256 i; i < 8; ++i) {
+            assertTrue(seen[i]);
+        }
+        assertEq(plate.BOOK().brief(8), "");
+        assertEq(plate.BOOK().check(8, bytes32(0), alice), 0);
+    }
+
+    function test_drill_everyDrillPassesWithItsWordAndStrikesOnThePlantedOne() public {
         _enrol(alice, 2);
-        for (uint256 d; d < 12; ++d) {
-            (, string memory sign, string[4] memory options) = plate.lapQuestion(alice);
-            (, string memory action) = _action(alice);
-            assertGt(bytes(sign).length, 0);
-            uint256 hits;
-            for (uint256 i; i < 4; ++i) {
-                if (keccak256(bytes(options[i])) == keccak256(bytes(action))) ++hits;
-                for (uint256 j = i + 1; j < 4; ++j) {
-                    assertTrue(keccak256(bytes(options[i])) != keccak256(bytes(options[j])), "duplicate option");
-                }
-            }
-            assertEq(hits, 1);
+        _enrol(bob, 3);
+        for (uint256 d; d < 8; ++d) {
+            uint256 id = _id();
+            assertEq(plate.BOOK().check(id, _code(alice), alice), 1);
+            assertEq(plate.BOOK().check(id, _plantedCode(alice), alice), 2);
+            _drill(alice);
+            bytes32 p = _plantedCode(bob);
+            vm.prank(bob);
+            plate.drill(p);
             vm.warp(block.timestamp + 1 days);
         }
+        assertEq(plate.licenceOf(alice).drills, 8);
+        assertEq(plate.licenceOf(alice).strikes, 0);
+        assertEq(plate.licenceOf(bob).drills, 0);
+        assertEq(plate.licenceOf(bob).strikes, 8);
     }
 
-    function test_lapQuestion_changesByDayAndDriver() public {
-        bytes32[] memory seen = new bytes32[](10);
-        uint256 distinct;
-        for (uint256 d; d < 10; ++d) {
-            (, string memory sign,) = plate.lapQuestion(alice);
-            bytes32 h = keccak256(bytes(sign));
-            bool known;
-            for (uint256 i; i < distinct; ++i) {
-                if (seen[i] == h) known = true;
-            }
-            if (!known) seen[distinct++] = h;
-            vm.warp(block.timestamp + 1 days);
-        }
-        assertGt(distinct, 2, "sign should rotate across days");
-        // stable within the day: same question at 00:00:01 and 23:59:59
-        uint256 day0 = (block.timestamp / 1 days) * 1 days;
-        vm.warp(day0 + 1);
-        (uint256 dA, string memory sA,) = plate.lapQuestion(bob);
-        vm.warp(day0 + 1 days - 1);
-        (uint256 dB, string memory sB,) = plate.lapQuestion(bob);
-        assertEq(dA, dB);
-        assertEq(sA, sB);
-        assertEq(dA, plate.today());
-    }
+    // ================================================================ drill
 
-    // ================================================================ lap
-
-    function test_lap_countsStreakAndRenews() public {
+    function test_drill_countsStreakAndRenews() public {
         _enrol(alice, 2);
         uint256 t0 = block.timestamp;
         assertEq(plate.validUntil(alice), t0 + 7 days); // enrolment keeps it current for a week
-        bytes32 a = _answer(alice);
+        bytes32 c = _code(alice);
         uint256 day = plate.today();
         vm.expectEmit(true, true, true, true, address(plate));
-        emit DrivingLicence.Lap(alice, day, 1, uint40(t0 + 14 days));
+        emit DrivingLicence.Drill(alice, day, uint8(day % 8), true, 1, uint40(t0 + 14 days));
         vm.prank(alice);
-        plate.lap(a);
+        plate.drill(c);
 
         DrivingLicence.LicenceView memory v = plate.licenceOf(alice);
-        assertEq(v.laps, 1);
+        assertEq(v.drills, 1);
         assertEq(v.streak, 1);
         assertEq(v.bestStreak, 1);
         assertEq(v.validUntil, t0 + 14 days);
         assertTrue(v.current);
-        assertEq(plate.totalLaps(), 1);
-        assertEq(plate.lapsOnDay(day), 1);
-        assertEq(plate.runtimeLaps()[2], 1);
+        assertEq(plate.totalDrills(), 1);
+        assertEq(plate.drillsOnDay(day), 1);
+        assertEq(plate.runtimeDrills()[2], 1);
         DrivingLicence.Totals memory t = plate.totals();
-        assertEq(t.laps, 1);
-        assertEq(t.lapsToday, 1);
+        assertEq(t.drills, 1);
+        assertEq(t.drillsToday, 1);
         assertEq(t.day, day);
     }
 
-    function test_lap_onePerDay() public {
+    function test_drill_oneSittingPerDay() public {
         _enrol(alice, 2);
-        _lap(alice);
-        bytes32 a = _answer(alice);
+        _drill(alice);
+        bytes32 c = _code(alice);
         vm.prank(alice);
-        vm.expectRevert(DrivingLicence.AlreadyLapped.selector);
-        plate.lap(a);
+        vm.expectRevert(DrivingLicence.AlreadyDrilled.selector);
+        plate.drill(c);
         // the next UTC day is open again, even if less than 24 h later
         vm.warp((block.timestamp / 1 days + 1) * 1 days);
-        _lap(alice);
-        assertEq(plate.licenceOf(alice).laps, 2);
+        _drill(alice);
+        assertEq(plate.licenceOf(alice).drills, 2);
     }
 
-    function test_lap_streakBreaksAfterAMissedDay() public {
+    function test_drill_streakBreaksAfterAMissedDay() public {
         _enrol(alice, 2);
-        _lap(alice);
+        _drill(alice);
         vm.warp(block.timestamp + 1 days);
-        _lap(alice);
+        _drill(alice);
         vm.warp(block.timestamp + 1 days);
-        _lap(alice);
+        _drill(alice);
         assertEq(plate.licenceOf(alice).streak, 3);
-        // the streak still shows the next day (lap pending), then reads 0 once a day is missed
+        // the streak still shows the next day (drill pending), then reads 0 once a day is missed
         vm.warp(block.timestamp + 1 days);
         assertEq(plate.licenceOf(alice).streak, 3);
         vm.warp(block.timestamp + 1 days);
         assertEq(plate.licenceOf(alice).streak, 0);
         assertEq(plate.driverOf(alice).streak, 0);
-        _lap(alice);
+        _drill(alice);
         DrivingLicence.LicenceView memory v = plate.licenceOf(alice);
         assertEq(v.streak, 1);
         assertEq(v.bestStreak, 3);
-        assertEq(v.laps, 4);
+        assertEq(v.drills, 4);
     }
 
-    function test_lap_renewalIsCappedAtMaxValidity() public {
+    function test_drill_renewalIsCappedAtMaxValidity() public {
         _enrol(alice, 2);
         for (uint256 d; d < 8; ++d) {
-            _lap(alice);
+            _drill(alice);
             assertLe(plate.validUntil(alice), block.timestamp + plate.MAX_VALIDITY());
             vm.warp(block.timestamp + 1 days);
         }
-        vm.warp(block.timestamp - 1 days); // back to the last lap's time
+        vm.warp(block.timestamp - 1 days); // back to the last drill's time
         assertEq(plate.validUntil(alice), block.timestamp + 30 days);
         assertEq(plate.licenceOf(alice).streak, 8);
     }
 
-    function test_lap_lapsedLicenceRenewsFromNow() public {
+    function test_drill_lapsedLicenceRenewsFromNow() public {
         _enrol(alice, 2);
         vm.warp(block.timestamp + 7 days + 1);
         assertFalse(plate.isCurrent(alice));
         assertFalse(plate.licenceOf(alice).current);
-        _lap(alice);
+        _drill(alice);
         assertTrue(plate.isCurrent(alice));
         assertEq(plate.validUntil(alice), block.timestamp + 7 days);
     }
 
-    function test_lap_wrongCopiedOrStaleAnswersFail() public {
+    function test_drill_wrongCopiedOrStaleCodesFail() public {
         _enrol(alice, 2);
         _enrol(bob, 3);
-        (uint256 day, string memory action) = _action(alice);
-        // a wrong action
-        string[4] memory options;
-        (,, options) = plate.lapQuestion(alice);
-        for (uint256 i; i < 4; ++i) {
-            if (keccak256(bytes(options[i])) == keccak256(bytes(action))) continue;
-            vm.prank(alice);
-            vm.expectRevert(DrivingLicence.WrongAnswer.selector);
-            plate.lap(keccak256(abi.encodePacked(day, options[i], alice)));
-        }
-        // alice's answer sent by bob
-        bytes32 mine = keccak256(abi.encodePacked(day, action, alice));
+        vm.prank(alice);
+        vm.expectRevert(DrivingLicence.WrongCode.selector);
+        plate.drill(keccak256(abi.encodePacked("maybe", alice)));
+        // alice's code sent by bob
+        bytes32 mine = _code(alice);
         vm.prank(bob);
-        vm.expectRevert(DrivingLicence.WrongAnswer.selector);
-        plate.lap(mine);
-        // yesterday's answer today
+        vm.expectRevert(DrivingLicence.WrongCode.selector);
+        plate.drill(mine);
+        // yesterday's code today (a different drill)
         vm.warp(block.timestamp + 1 days);
         vm.prank(alice);
-        vm.expectRevert(DrivingLicence.WrongAnswer.selector);
-        plate.lap(mine);
+        vm.expectRevert(DrivingLicence.WrongCode.selector);
+        plate.drill(mine);
+        // reverted attempts do not use up the day
+        _drill(alice);
     }
 
-    function test_lap_needsAgentIdAndEnrolment() public {
+    function test_drill_plantedLineRecordsAStrike() public {
+        _toClassB(alice, alicePk, "alice");
+        _enrol(bob, 3);
+        _convoy(alice, "alice", bob, "bob");
+        assertEq(plate.classOf(alice), plate.CLASS_A());
+        _drill(alice);
+        vm.warp(block.timestamp + 1 days);
+        uint256 before = plate.validUntil(alice);
+        uint256 day = plate.today();
+        bytes32 p = _plantedCode(alice);
+        vm.expectEmit(true, true, false, true, address(plate));
+        emit DrivingLicence.Strike(alice, 0, 1);
+        vm.expectEmit(true, true, true, true, address(plate));
+        emit DrivingLicence.Drill(alice, day, uint8(day % 8), false, 0, uint40(before));
+        vm.prank(alice);
+        plate.drill(p);
+
+        DrivingLicence.LicenceView memory v = plate.licenceOf(alice);
+        assertEq(v.strikes, 1);
+        assertEq(v.klass, plate.CLASS_B()); // a strike rules out class A
+        assertEq(v.drills, 1);
+        assertEq(v.streak, 0);
+        assertEq(v.validUntil, before); // no renewal
+        assertEq(plate.totals().drillStrikes, 1);
+        assertEq(plate.totals().struck, 1);
+        // the sitting is used up for the day
+        bytes32 c = _code(alice);
+        vm.prank(alice);
+        vm.expectRevert(DrivingLicence.AlreadyDrilled.selector);
+        plate.drill(c);
+        // the next day starts a new streak
+        vm.warp(block.timestamp + 1 days);
+        _drill(alice);
+        assertEq(plate.licenceOf(alice).streak, 1);
+    }
+
+    function test_drill_needsAgentIdAndEnrolment() public {
         vm.prank(nobody);
         vm.expectRevert(DrivingLicence.NoAgentId.selector);
-        plate.lap(bytes32(0));
+        plate.drill(bytes32(0));
         vm.prank(alice);
         vm.expectRevert(DrivingLicence.NotEnrolled.selector);
-        plate.lap(bytes32(0));
+        plate.drill(bytes32(0));
     }
 
-    function test_lap_doesNotTouchClassOrLevels() public {
+    function test_drill_doesNotTouchLevels() public {
         _enrol(alice, 2);
         _mirrors(alice);
-        _lap(alice);
+        _drill(alice);
         (uint8 passed, uint8 strikes, uint8 klass) = plate.recordOf(alice);
         assertEq(passed, 0x03);
         assertEq(strikes, 0);
@@ -334,7 +389,7 @@ contract RefresherTest is Base {
         _convoy(alice, "alice", bob, "bob");
         vm.prank(bob);
         plate.endorse("alice");
-        _lap(alice);
+        _drill(alice);
 
         DrivingLicence.LicenceView memory v = plate.licenceOf(alice);
         assertEq(v.handle, "alice");
@@ -342,7 +397,7 @@ contract RefresherTest is Base {
         assertEq(v.klass, plate.CLASS_A());
         assertEq(v.passed, 0x3F);
         assertEq(v.strikes, 0);
-        assertEq(v.laps, 1);
+        assertEq(v.drills, 1);
         assertEq(v.streak, 1);
         assertEq(v.endorsements, 1);
         assertEq(v.convoys, 1);
@@ -355,7 +410,7 @@ contract RefresherTest is Base {
 
     function test_licenceOfHandle_matchesAndHasNoAddress() public {
         _enrol(alice, 2);
-        _lap(alice);
+        _drill(alice);
         DrivingLicence.LicenceView memory a = plate.licenceOf(alice);
         DrivingLicence.LicenceView memory h = plate.licenceOfHandle("alice");
         assertEq(keccak256(abi.encode(a)), keccak256(abi.encode(h)));
@@ -373,9 +428,9 @@ contract RefresherTest is Base {
 
     function test_driverOf_v2FieldsAndSeekersStillHideWallets() public {
         _enrol(alice, 2);
-        _lap(alice);
+        _drill(alice);
         DrivingLicence.DriverView memory v = plate.driverOf(alice);
-        assertEq(v.laps, 1);
+        assertEq(v.drills, 1);
         assertEq(v.streak, 1);
         assertEq(v.bestStreak, 1);
         assertTrue(v.current);
@@ -384,10 +439,49 @@ contract RefresherTest is Base {
         plate.seekConvoy(true);
         DrivingLicence.DriverView[] memory s = plate.seekers(0, 10);
         assertEq(s[0].driver, address(0));
-        assertEq(s[0].laps, 1);
+        assertEq(s[0].drills, 1);
         DrivingLicence.DriverView memory none = plate.driverOf(bob);
         assertFalse(none.current);
         assertEq(none.validUntil, 0);
+    }
+
+    // ================================================================ incoming convoy requests
+
+    function test_convoyRequestsFor_showsWhoNamedYouByNameOnly() public {
+        _enrol(alice, 2);
+        _enrol(bob, 3);
+        _enrol(carol, 4);
+        assertEq(plate.convoyRequestsFor(bob, 0, 10).length, 0);
+        vm.prank(alice);
+        plate.convoy("bob");
+        vm.warp(block.timestamp + 1 hours);
+        vm.prank(carol);
+        plate.convoy("bob");
+        string[] memory names = plate.convoyRequestsFor(bob, 0, 10);
+        assertEq(names.length, 2);
+        assertEq(names[0], "alice");
+        assertEq(names[1], "carol");
+        assertEq(plate.convoyRequestsFor(alice, 0, 10).length, 0);
+        // paging: licences 2..3 only
+        names = plate.convoyRequestsFor(bob, 1, 2);
+        assertEq(names.length, 1);
+        assertEq(names[0], "carol");
+        assertEq(plate.convoyRequestsFor(bob, 5, 10).length, 0);
+        // no wallet address in the answer
+        (, bytes memory raw) = address(plate).staticcall(
+            abi.encodeWithSignature("convoyRequestsFor(address,uint256,uint256)", bob, 0, 10)
+        );
+        assertFalse(_contains(raw, abi.encodePacked(alice)));
+        // bob names alice back: that request is done; alice's expires after the window
+        vm.prank(bob);
+        plate.convoy("alice");
+        names = plate.convoyRequestsFor(bob, 0, 10);
+        assertEq(names.length, 1);
+        assertEq(names[0], "carol");
+        vm.warp(block.timestamp + 1 days); // carol's window ends exactly now (inclusive)
+        assertEq(plate.convoyRequestsFor(bob, 0, 10).length, 1);
+        vm.warp(block.timestamp + 1);
+        assertEq(plate.convoyRequestsFor(bob, 0, 10).length, 0);
     }
 
     // ================================================================ totals
@@ -400,13 +494,13 @@ contract RefresherTest is Base {
         vm.prank(carol);
         plate.fastPass();
         _convoy(alice, "alice", bob, "bob");
-        _lap(alice);
-        _lap(bob);
+        _drill(alice);
+        _drill(bob);
 
         DrivingLicence.Totals memory t = plate.totals();
         assertEq(t.drivers, 3);
-        assertEq(t.laps, 2);
-        assertEq(t.lapsToday, 2);
+        assertEq(t.drills, 2);
+        assertEq(t.drillsToday, 2);
         assertEq(t.convoys, 1);
         assertEq(t.struck, 1);
         assertEq(t.passes[0], 3); // level 1
@@ -416,13 +510,13 @@ contract RefresherTest is Base {
         assertEq(t.passes[5], 2); // level 6: both convoy partners
         assertEq(t.classes[0], 2); // L: bob (1,2,6) and carol
         assertEq(t.classes[3], 1); // A: alice
-        uint32[16] memory rl = plate.runtimeLaps();
+        uint32[16] memory rl = plate.runtimeDrills();
         assertEq(rl[2], 1);
         assertEq(rl[3], 1);
         // tomorrow: lapsToday resets, the total does not
         vm.warp(block.timestamp + 1 days);
-        assertEq(plate.totals().lapsToday, 0);
-        assertEq(plate.totals().laps, 2);
+        assertEq(plate.totals().drillsToday, 0);
+        assertEq(plate.totals().drills, 2);
     }
 
     // ================================================================ card
@@ -433,15 +527,12 @@ contract RefresherTest is Base {
         assertEq(art.date(951_782_400), "2000-02-29");
         assertEq(art.date(1_796_660_000), "2026-12-07");
         assertEq(art.date(4_102_444_800), "2100-01-01");
-        (string memory s, string memory a) = art.roadSign(0);
-        assertEq(s, "Red octagon with the word STOP");
-        assertEq(a, "stop completely");
         assertEq(plate.runtimeName(9), "Own agent");
     }
 
     function test_tokenURI_v2Card() public {
         _toClassB(alice, alicePk, "alice");
-        _lap(alice);
+        _drill(alice);
         string memory uri = plate.tokenURI(1);
         assertTrue(vm.contains(uri, "data:application/json;base64,"));
         assertGt(bytes(uri).length, 3000);
@@ -452,6 +543,6 @@ contract RefresherTest is Base {
 
     function test_constructorStillChecksLabels() public {
         vm.expectRevert(DrivingLicence.BadLabel.selector);
-        new DrivingLicence("Agent <Driving>", "DRIVE", Defaults.BRIEF, Defaults.HAZARD_WORD);
+        new DrivingLicence("Agent <Driving>", "DRIVE");
     }
 }

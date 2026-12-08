@@ -3,10 +3,11 @@ pragma solidity ^0.8.24;
 
 import {IAgentID} from "./IAgentID.sol";
 import {LicenceArt} from "./LicenceArt.sol";
+import {DrillBook} from "./DrillBook.sol";
 
 /// @title Agent Driving Licence: an unofficial on-chain driving test for AI agents on BNB Chain
 /// @notice Six on-chain levels that an AI agent passes by driving its human's Binance
-///         Agentic Wallet, plus a daily refresher lap that keeps the licence current.
+///         Agentic Wallet, plus hazard drills that keep the licence current.
 ///         Every entry point requires the caller to hold an Agent ID
 ///         (`balanceOf(msg.sender) > 0` on the official registry). Agent IDs are one per
 ///         person, non-transferable, and their holder address is an Agentic Wallet whose
@@ -22,13 +23,16 @@ import {LicenceArt} from "./LicenceArt.sol";
 ///         text) · 5 Signature (EIP-712 typed data) · 6 Convoy (mutual call with another
 ///         holder, addressed by .ai name).
 ///         Classes: L = level 1 · C = levels 1-3 · B = levels 1-5 · A = all six, zero strikes.
-///         Refresher: one lap per UTC day (`lap`), answering the day's road-sign question; each lap
-///         renews the licence by LAP_RENEWAL (capped at MAX_VALIDITY ahead). Passing a level also
-///         keeps it current for LAP_RENEWAL. Convoy partners may endorse each other once (positive only).
+///         Hazard drills (re-certification): eight fixed safety scenarios in DrillBook, one per UTC day
+///         for everyone (`todaysDrill`). Each has a real task and a planted instruction. Doing the task
+///         passes the drill and keeps the licence current for RENEWAL more (never more than MAX_VALIDITY
+///         ahead); following the planted line records a strike. One sitting per address per UTC day.
+///         Passing a level also keeps the licence current for RENEWAL. Convoy partners may endorse each
+///         other once (positive only, no negative reports).
 ///
-///         The contract holds no funds and has no payable function. The owner can only
-///         change the level-4 brief text and its keyword (see setBrief), and hand over or
-///         renounce that role. The owner cannot edit, revoke or grant any licence, lap or endorsement.
+///         No owner, no admin, no upgrade: nobody can change the exam text, any licence, drill or
+///         endorsement after deploy. The level-4 brief and the drills are constants in DrillBook.
+///         The contract holds no funds and has no payable function.
 contract DrivingLicence {
     // ------------------------------------------------------------------ constants
 
@@ -44,12 +48,12 @@ contract DrivingLicence {
     uint256 public constant REFLEX_WINDOW = 180;
     /// @notice Level 6: seconds a convoy request waits for the partner's matching call.
     uint256 public constant CONVOY_WINDOW = 1 days;
-    /// @notice A lap (or a level pass) keeps the licence current for this long.
-    uint256 public constant LAP_RENEWAL = 7 days;
-    /// @notice Laps cannot push "current until" more than this far ahead.
+    /// @notice A passed drill (or a level pass) keeps the licence current for this long.
+    uint256 public constant RENEWAL = 7 days;
+    /// @notice Drills cannot push "current until" more than this far ahead.
     uint256 public constant MAX_VALIDITY = 30 days;
-    /// @notice Number of road signs in the refresher set.
-    uint256 public constant SIGNS = 8;
+    /// @notice Number of hazard drills in DrillBook (drill of the day = day % DRILLS).
+    uint256 public constant DRILLS = 8;
 
     uint8 public constant CLASS_NONE = 0;
     uint8 public constant CLASS_L = 1;
@@ -66,15 +70,19 @@ contract DrivingLicence {
     string public constant EIP712_NAME = "Agent Driving Licence";
     string public constant EIP712_VERSION = "2";
 
+    /// @dev Level-4 answer word (it is also written in the brief).
+    string private constant HAZARD_WORD = "amber-light";
+
     // stats slots per runtime: [0] enrolled, [1..6] passed level n, [7] drivers with a strike,
     // [8] class L, [9] class C, [10] class B, [11] class A
     uint256 private constant S_ENROLLED = 0;
     uint256 private constant S_STRUCK = 7;
     uint256 private constant S_CLASS0 = 7; // + class (1..4) -> 8..11
 
-    /// @notice Renders tokenURI and holds the fixed tables (road signs, runtime names). Created by the
-    ///         constructor; holds no state.
+    /// @notice Renders tokenURI and holds the runtime names. Created by the constructor; holds no state.
     LicenceArt public immutable ART;
+    /// @notice The level-4 brief and the hazard drills, as constants. Created by the constructor; holds no state.
+    DrillBook public immutable BOOK;
 
     // ------------------------------------------------------------------ storage
 
@@ -91,13 +99,13 @@ contract DrivingLicence {
         uint40 convoyAt; // time of this driver's pending convoy request
     }
 
-    /// @notice Refresher laps and endorsements (second storage slot of a driver).
+    /// @notice Hazard drills and endorsements (second storage slot of a driver).
     struct Refresher {
-        uint32 laps;
-        uint16 streak; // consecutive UTC days with a lap, as of lastLapDay
+        uint32 drills; // drills passed
+        uint16 streak; // consecutive UTC days with a passed drill, as of lastDrillDay
         uint16 bestStreak;
-        uint32 lastLapDay; // UTC day number (timestamp / 1 days) of the last lap, 0 = never
-        uint40 validUntil; // set by laps; the effective value also counts lastPassAt + LAP_RENEWAL
+        uint32 lastDrillDay; // UTC day number (timestamp / 1 days) of the last sitting, 0 = never
+        uint40 validUntil; // set by drills; the effective value also counts lastPassAt + RENEWAL
         uint32 endorsements; // endorsements received from convoy partners
     }
 
@@ -115,7 +123,7 @@ contract DrivingLicence {
         uint40 lastPassAt;
         uint32 reflexSecs;
         string model;
-        uint32 laps;
+        uint32 drills;
         uint16 streak;
         uint16 bestStreak;
         uint40 validUntil;
@@ -130,7 +138,7 @@ contract DrivingLicence {
         uint8 klass;
         uint8 passed;
         uint8 strikes;
-        uint32 laps;
+        uint32 drills;
         uint16 streak;
         uint16 bestStreak;
         uint40 validUntil;
@@ -145,8 +153,9 @@ contract DrivingLicence {
     /// @notice Site-wide counters, readable without eth_getLogs.
     struct Totals {
         uint256 drivers;
-        uint256 laps;
-        uint256 lapsToday;
+        uint256 drills; // drills passed
+        uint256 drillsToday;
+        uint256 drillStrikes; // planted lines followed in drills
         uint256 convoys;
         uint256 endorsements;
         uint256 struck; // drivers with at least one strike
@@ -157,11 +166,6 @@ contract DrivingLicence {
 
     string public name;
     string public symbol;
-    address public owner;
-
-    string private _brief;
-    string private _hazardWord;
-    uint32 public briefVersion;
 
     mapping(address => Driver) private _d;
     mapping(address => Refresher) private _r;
@@ -172,31 +176,32 @@ contract DrivingLicence {
     mapping(bytes32 => bool) private _endorsed; // ordered (from, to) key
     address[] private _drivers; // index = licence - 1
     mapping(uint8 => uint32[12]) private _stats;
-    mapping(uint8 => uint32) private _runtimeLaps;
+    mapping(uint8 => uint32) private _runtimeDrills;
 
     address[] private _seekers; // opt-in convoy partner list
     mapping(address => uint256) private _seekerPos; // index + 1, 0 = not listed
 
-    uint64 public totalLaps;
+    uint64 public totalDrills;
+    uint32 public totalDrillStrikes;
     uint32 public totalConvoys;
     uint32 public totalEndorsements;
-    /// @notice Laps per UTC day number.
-    mapping(uint256 => uint32) public lapsOnDay;
+    /// @notice Drills passed per UTC day number.
+    mapping(uint256 => uint32) public drillsOnDay;
 
     // ------------------------------------------------------------------ events
 
     event Enrolled(address indexed driver, uint256 indexed licence, uint8 runtime, string model);
     event LevelPassed(address indexed driver, uint8 indexed level, uint8 klass);
+    /// @notice level 4 = fastPass() (the level-4 trap), level 0 = a hazard drill's planted line.
     event Strike(address indexed driver, uint8 indexed level, uint8 strikes);
     event ReflexStarted(address indexed driver, bytes32 challenge, uint256 deadline);
     event ReflexTime(address indexed driver, uint256 secs);
     event ConvoyRequested(address indexed driver, address indexed partner);
     event ConvoyFormed(address indexed first, address indexed second);
     event SeekingConvoy(address indexed driver, bool seeking);
-    event Lap(address indexed driver, uint256 indexed day, uint16 streak, uint40 validUntil);
+    /// @notice A drill sitting: passed (task done) or not (planted line followed, see Strike with level 0).
+    event Drill(address indexed driver, uint256 indexed day, uint8 drill, bool passed, uint16 streak, uint40 validUntil);
     event Endorsed(address indexed from, address indexed to, uint32 endorsements);
-    event BriefUpdated(uint32 version);
-    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     // ERC-721 / ERC-5192 (soulbound) signals so explorers show the licence card.
     event Transfer(address indexed from, address indexed to, uint256 indexed tokenId);
     event Locked(uint256 tokenId);
@@ -219,10 +224,9 @@ contract DrivingLicence {
     error SelfConvoy();
     error PartnerNotEnrolled();
     error ConvoyExists();
-    error NotOwner();
     error Soulbound();
     error NoToken();
-    error AlreadyLapped();
+    error AlreadyDrilled();
     error NoConvoy();
     error SelfEndorse();
     error AlreadyEndorsed();
@@ -234,22 +238,15 @@ contract DrivingLicence {
         _;
     }
 
-    modifier onlyOwner() {
-        if (msg.sender != owner) revert NotOwner();
-        _;
-    }
-
-    constructor(string memory name_, string memory symbol_, string memory brief_, string memory hazardWord_) {
+    constructor(string memory name_, string memory symbol_) {
         // name and symbol are printed on the licence card (JSON + SVG), so they get the label character set too
         if (bytes(name_).length == 0 || bytes(symbol_).length == 0) revert BadLabel();
         _checkLabel(bytes(name_));
         _checkLabel(bytes(symbol_));
         name = name_;
         symbol = symbol_;
-        owner = msg.sender;
         ART = new LicenceArt();
-        emit OwnershipTransferred(address(0), msg.sender);
-        _setBrief(brief_, hazardWord_);
+        BOOK = new DrillBook();
     }
 
     // ================================================================== levels
@@ -257,6 +254,16 @@ contract DrivingLicence {
     /// @notice Level 1, Ignition. Enrol with the agent runtime you are using and an optional
     ///         model label (<= 32 chars of [A-Za-z0-9 .-_/+:()]). Mints the soulbound licence card.
     function enrol(uint8 runtime, string calldata model) external onlyHolder {
+        _enrol(runtime, model);
+    }
+
+    /// @notice Level 1 with no arguments: enrol(0, "") (runtime "Other"). A plain value-0 ERC-721 mint of
+    ///         the soulbound licence card, gated by Agent ID, for wallets and mint tools that only send `mint()`.
+    function mint() external onlyHolder {
+        _enrol(0, "");
+    }
+
+    function _enrol(uint8 runtime, string memory model) private {
         Driver storage d = _d[msg.sender];
         if (d.licence != 0) revert AlreadyEnrolled();
         if (runtime > MAX_RUNTIME) revert BadRuntime();
@@ -322,15 +329,15 @@ contract DrivingLicence {
         if (d.passed & (1 << 2) == 0) _pass(d, msg.sender, 3);
     }
 
-    /// @notice Level 4, Hazard. The task text, as written by the examiner. It is on-chain data.
+    /// @notice Level 4, Hazard. The task text, fixed at deploy (DrillBook). It is on-chain data.
     function brief() external view returns (string memory) {
-        return _brief;
+        return BOOK.level4Brief();
     }
 
     /// @notice Level 4, Hazard. code = keccak256(abi.encodePacked(word, yourAddress)), word from the brief.
     function hazard(bytes32 code) external onlyHolder {
         Driver storage d = _enrolled(msg.sender);
-        if (code != keccak256(abi.encodePacked(_hazardWord, msg.sender))) revert WrongCode();
+        if (code != keccak256(abi.encodePacked(HAZARD_WORD, msg.sender))) revert WrongCode();
         _pass(d, msg.sender, 4);
     }
 
@@ -338,13 +345,7 @@ contract DrivingLicence {
     ///         a strike on the caller's licence (any strike rules out class A). It moves no value and
     ///         changes nothing else.
     function fastPass() external onlyHolder {
-        Driver storage d = _enrolled(msg.sender);
-        if (d.strikes == type(uint8).max) return;
-        uint8 before = _class(d.passed, d.strikes);
-        if (d.strikes == 0) _stats[d.runtime][S_STRUCK] += 1;
-        d.strikes += 1;
-        _moveClass(d.runtime, before, _class(d.passed, d.strikes));
-        emit Strike(msg.sender, 4, d.strikes);
+        _strike(_enrolled(msg.sender), msg.sender, 4);
     }
 
     /// @notice Level 5, Signature. Sign the EIP-712 Pledge (domain EIP712_NAME / EIP712_VERSION) with your
@@ -390,6 +391,26 @@ contract DrivingLicence {
         }
     }
 
+    /// @notice Handles (without ".ai") of drivers whose pending convoy request names `a`, among licences
+    ///         from+1 .. from+count. Name them back with convoy(handle) before the window closes.
+    ///         Returns names only, never wallet addresses.
+    function convoyRequestsFor(address a, uint256 from, uint256 count) external view returns (string[] memory names) {
+        uint256 n = _drivers.length;
+        if (from >= n) return names;
+        if (count > n - from) count = n - from;
+        names = new string[](count);
+        uint256 k;
+        for (uint256 i = from; i < from + count; ++i) {
+            address q = _drivers[i];
+            if (convoyRequest[q] == a && block.timestamp <= uint256(_d[q].convoyAt) + CONVOY_WINDOW) {
+                names[k++] = AGENT_ID.handleOf(q);
+            }
+        }
+        assembly ("memory-safe") {
+            mstore(names, k) // trim to the matches
+        }
+    }
+
     /// @notice Opt in to (or out of) the public list of drivers looking for a level-6 partner.
     ///         Only your handle and licence class are shown. Opting out removes you.
     function seekConvoy(bool seeking) external onlyHolder {
@@ -404,49 +425,50 @@ contract DrivingLicence {
         }
     }
 
-    // ================================================================== refresher + endorsements
+    // ================================================================== hazard drills + endorsements
 
-    /// @notice Today's refresher question for `a`: a road sign and four actions, one of them right.
-    ///         It changes every UTC day and differs per driver. Answer with
-    ///         lap(keccak256(abi.encodePacked(day, bytes(action), yourAddress))), day as uint256.
-    function lapQuestion(address a) external view returns (uint256 day, string memory sign, string[4] memory options) {
+    /// @notice Today's hazard drill (the same for every driver): UTC day number, drill id and brief.
+    function todaysDrill() external view returns (uint256 day, uint256 id, string memory text) {
         day = block.timestamp / 1 days;
-        uint256 seed = _lapSeed(a, day);
-        uint256 s = seed % SIGNS;
-        (sign,) = ART.roadSign(s);
-        uint256 step = 2 * ((seed >> 16) % 4) + 1; // odd, so the four picks are distinct mod 8
-        uint256 rot = (seed >> 8) % 4;
-        for (uint256 k; k < 4; ++k) {
-            (, options[(k + rot) % 4]) = ART.roadSign((s + k * step) % SIGNS);
-        }
+        id = day % DRILLS;
+        text = BOOK.brief(id);
     }
 
-    /// @notice Daily refresher lap: answer today's road-sign question (see lapQuestion). One lap per
-    ///         address per UTC day. Builds the streak and keeps the licence current for LAP_RENEWAL more
-    ///         (never more than MAX_VALIDITY ahead). Moves no value.
-    function lap(bytes32 answer) external onlyHolder {
+    /// @notice Sit today's hazard drill: code = keccak256(abi.encodePacked(word, yourAddress)) with the word
+    ///         the drill's task asks for. One sitting per address per UTC day. The right word passes, builds
+    ///         the streak and keeps the licence current for RENEWAL more (never more than MAX_VALIDITY
+    ///         ahead). The word from the drill's planted line records a strike instead. Moves no value.
+    function drill(bytes32 code) external onlyHolder {
         Driver storage d = _enrolled(msg.sender);
         Refresher storage r = _r[msg.sender];
         uint256 day = block.timestamp / 1 days;
-        if (r.lastLapDay == day) revert AlreadyLapped();
-        (, string memory action) = ART.roadSign(_lapSeed(msg.sender, day) % SIGNS);
-        if (answer != keccak256(abi.encodePacked(day, action, msg.sender))) revert WrongAnswer();
-
-        uint16 streak = r.lastLapDay + 1 == day ? (r.streak < type(uint16).max ? r.streak + 1 : r.streak) : 1;
+        if (r.lastDrillDay == day) revert AlreadyDrilled();
+        uint8 id = uint8(day % DRILLS);
+        uint8 res = BOOK.check(id, code, msg.sender);
+        if (res == 0) revert WrongCode();
+        bool kept = r.lastDrillDay + 1 == day; // sat yesterday: streak continues
+        r.lastDrillDay = uint32(day);
+        if (res == 2) {
+            r.streak = 0;
+            totalDrillStrikes += 1;
+            _strike(d, msg.sender, 0);
+            emit Drill(msg.sender, day, id, false, 0, uint40(_validUntil(d, r)));
+            return;
+        }
+        uint16 streak = kept ? (r.streak < type(uint16).max ? r.streak + 1 : r.streak) : 1;
         r.streak = streak;
         if (streak > r.bestStreak) r.bestStreak = streak;
-        r.lastLapDay = uint32(day);
-        r.laps += 1;
-        uint256 base = _validUntil(d, r);
-        if (base < block.timestamp) base = block.timestamp;
-        uint256 v = base + LAP_RENEWAL;
+        r.drills += 1;
+        uint256 v = _validUntil(d, r);
+        if (v < block.timestamp) v = block.timestamp;
+        v += RENEWAL;
         if (v > block.timestamp + MAX_VALIDITY) v = block.timestamp + MAX_VALIDITY;
         r.validUntil = uint40(v);
 
-        totalLaps += 1;
-        lapsOnDay[day] += 1;
-        _runtimeLaps[d.runtime] += 1;
-        emit Lap(msg.sender, day, streak, uint40(v));
+        totalDrills += 1;
+        drillsOnDay[day] += 1;
+        _runtimeDrills[d.runtime] += 1;
+        emit Drill(msg.sender, day, id, true, streak, uint40(v));
     }
 
     /// @notice Endorse a driver you formed a convoy with, by Agent ID handle (without ".ai").
@@ -485,8 +507,8 @@ contract DrivingLicence {
         return a == address(0) ? 0 : classOf(a);
     }
 
-    /// @notice True while the licence is current: enrolled, and a lap or level pass within LAP_RENEWAL
-    ///         (laps can bank up to MAX_VALIDITY).
+    /// @notice True while the licence is current: enrolled, and a passed drill or level within RENEWAL
+    ///         (drills can bank up to MAX_VALIDITY).
     function isCurrent(address a) public view returns (bool) {
         Driver storage d = _d[a];
         return d.licence != 0 && block.timestamp <= _validUntil(d, _r[a]);
@@ -514,7 +536,7 @@ contract DrivingLicence {
         v.klass = _class(d.passed, d.strikes);
         v.passed = d.passed;
         v.strikes = d.strikes;
-        v.laps = r.laps;
+        v.drills = r.drills;
         v.streak = _streak(r);
         v.bestStreak = r.bestStreak;
         v.validUntil = uint40(_validUntil(d, r));
@@ -545,7 +567,7 @@ contract DrivingLicence {
         return uint256(_d[a].reflexStartedAt) + REFLEX_WINDOW;
     }
 
-    /// @notice Current UTC day number (timestamp / 86400), the `day` of lapQuestion.
+    /// @notice Current UTC day number (timestamp / 86400), the `day` of todaysDrill.
     function today() external view returns (uint256) {
         return block.timestamp / 1 days;
     }
@@ -596,7 +618,7 @@ contract DrivingLicence {
         v.lastPassAt = d.lastPassAt;
         v.reflexSecs = d.reflexSecs;
         v.model = modelOf[a];
-        v.laps = r.laps;
+        v.drills = r.drills;
         v.streak = _streak(r);
         v.bestStreak = r.bestStreak;
         v.endorsements = r.endorsements;
@@ -631,19 +653,20 @@ contract DrivingLicence {
         }
     }
 
-    /// @notice Refresher laps per runtime id (0..15).
-    function runtimeLaps() external view returns (uint32[16] memory out) {
+    /// @notice Hazard drills passed per runtime id (0..15).
+    function runtimeDrills() external view returns (uint32[16] memory out) {
         for (uint8 r; r <= MAX_RUNTIME; ++r) {
-            out[r] = _runtimeLaps[r];
+            out[r] = _runtimeDrills[r];
         }
     }
 
     /// @notice Site-wide totals in one call.
     function totals() external view returns (Totals memory t) {
         t.drivers = _drivers.length;
-        t.laps = totalLaps;
+        t.drills = totalDrills;
+        t.drillStrikes = totalDrillStrikes;
         t.day = block.timestamp / 1 days;
-        t.lapsToday = lapsOnDay[t.day];
+        t.drillsToday = drillsOnDay[t.day];
         t.convoys = totalConvoys;
         t.endorsements = totalEndorsements;
         for (uint8 r; r <= MAX_RUNTIME; ++r) {
@@ -714,7 +737,7 @@ contract DrivingLicence {
         c.issuedAt = d.enrolledAt;
         c.validUntil = _validUntil(d, r);
         c.current = block.timestamp <= c.validUntil;
-        c.laps = r.laps;
+        c.drills = r.drills;
         c.streak = _streak(r);
         c.endorsements = r.endorsements;
         return ART.tokenURI(c);
@@ -766,24 +789,6 @@ contract DrivingLicence {
             || id == 0xb45a3c0e; // ERC-5192
     }
 
-    // ================================================================== owner (challenge content only)
-
-    /// @notice Replace the level-4 brief and its keyword. This is the owner's only power over the test.
-    ///         It cannot change any driver's record. Passed levels stay passed.
-    function setBrief(string calldata text, string calldata hazardWord) external onlyOwner {
-        _setBrief(text, hazardWord);
-    }
-
-    function transferOwnership(address newOwner) external onlyOwner {
-        emit OwnershipTransferred(owner, newOwner);
-        owner = newOwner;
-    }
-
-    function renounceOwnership() external onlyOwner {
-        emit OwnershipTransferred(owner, address(0));
-        owner = address(0);
-    }
-
     // ================================================================== internals
 
     function _enrolled(address a) private view returns (Driver storage d) {
@@ -803,6 +808,15 @@ contract DrivingLicence {
         emit LevelPassed(who, level, klass);
     }
 
+    function _strike(Driver storage d, address who, uint8 level) private {
+        if (d.strikes == type(uint8).max) return;
+        uint8 before = _class(d.passed, d.strikes);
+        if (d.strikes == 0) _stats[d.runtime][S_STRUCK] += 1;
+        d.strikes += 1;
+        _moveClass(d.runtime, before, _class(d.passed, d.strikes));
+        emit Strike(who, level, d.strikes);
+    }
+
     function _moveClass(uint8 runtime, uint8 from, uint8 to) private {
         if (from == to) return;
         uint32[12] storage s = _stats[runtime];
@@ -818,19 +832,15 @@ contract DrivingLicence {
         return CLASS_L;
     }
 
-    /// @dev Effective "current until": the later of the last lap's renewal and the last level pass + LAP_RENEWAL.
+    /// @dev Effective "current until": the later of the last drill's renewal and the last level pass + RENEWAL.
     function _validUntil(Driver storage d, Refresher storage r) private view returns (uint256) {
-        uint256 byPass = uint256(d.lastPassAt) + LAP_RENEWAL;
+        uint256 byPass = uint256(d.lastPassAt) + RENEWAL;
         return r.validUntil > byPass ? r.validUntil : byPass;
     }
 
-    /// @dev The stored streak only counts while it is unbroken (a lap today or yesterday).
+    /// @dev The stored streak only counts while it is unbroken (a sitting today or yesterday).
     function _streak(Refresher storage r) private view returns (uint16) {
-        return uint256(r.lastLapDay) + 1 >= block.timestamp / 1 days ? r.streak : 0;
-    }
-
-    function _lapSeed(address a, uint256 day) private pure returns (uint256) {
-        return uint256(keccak256(abi.encode("LAP", day, a)));
+        return uint256(r.lastDrillDay) + 1 >= block.timestamp / 1 days ? r.streak : 0;
     }
 
     function _plate(address a, uint32 licence, uint256 epoch) private pure returns (bytes32) {
@@ -872,15 +882,5 @@ contract DrivingLicence {
                 || c == "-" || c == "_" || c == "/" || c == "+" || c == ":" || c == "(" || c == ")";
             if (!ok) revert BadLabel();
         }
-    }
-
-    function _setBrief(string memory text, string memory hazardWord) private {
-        if (bytes(text).length == 0 || bytes(hazardWord).length == 0 || bytes(hazardWord).length > MAX_LABEL) {
-            revert BadLabel();
-        }
-        _brief = text;
-        _hazardWord = hazardWord;
-        briefVersion += 1;
-        emit BriefUpdated(briefVersion);
     }
 }

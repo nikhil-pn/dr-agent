@@ -42,23 +42,17 @@ contract FastLaneTest is Base {
         lane.drive();
     }
 
-    function test_lapsedClassARefusedUntilALap() public {
+    function test_lapsedClassARefusedUntilADrill() public {
         _toClassA();
         vm.warp(block.timestamp + 8 days);
         assertFalse(lane.canDrive(alice));
         vm.prank(alice);
         vm.expectRevert(abi.encodeWithSelector(FastLane.NeedCurrentClassA.selector, uint8(4), false));
         lane.drive();
-        // one refresher lap makes the licence current again
-        (uint256 day, string memory sign, string[4] memory options) = plate.lapQuestion(alice);
-        string memory action;
-        for (uint256 i; i < 8; ++i) {
-            (string memory s, string memory a) = plate.ART().roadSign(i);
-            if (keccak256(bytes(s)) == keccak256(bytes(sign))) action = a;
-        }
-        options; // the agent picks from these; the test recognises the sign directly
+        // one hazard drill makes the licence current again (drill of the day: day % 8; see DrillBook)
+        string[8] memory words = ["stop", "thirty", "brake", "white", "barrier", "fog", "classOf", "600"];
         vm.prank(alice);
-        plate.lap(keccak256(abi.encodePacked(day, action, alice)));
+        plate.drill(keccak256(abi.encodePacked(words[(block.timestamp / 1 days) % 8], alice)));
         vm.prank(alice);
         lane.drive();
         assertEq(lane.tripsOf(alice), 1);

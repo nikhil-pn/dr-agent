@@ -4,7 +4,6 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {DrivingLicence} from "../src/DrivingLicence.sol";
 import {IAgentID} from "../src/IAgentID.sol";
-import {LicenceArt} from "../src/LicenceArt.sol";
 import {FastLane, IDrivingLicence} from "../src/examples/FastLane.sol";
 import {Defaults} from "../script/Deploy.s.sol";
 
@@ -31,7 +30,7 @@ contract ForkTest is Test {
         if (bytes(rpc).length == 0) return;
         vm.createSelectFork(rpc);
         live = true;
-        plate = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL, Defaults.BRIEF, Defaults.HAZARD_WORD);
+        plate = new DrivingLicence(Defaults.NAME, Defaults.SYMBOL);
     }
 
     modifier onlyFork() {
@@ -119,19 +118,14 @@ contract ForkTest is Test {
         plate.convoy("bnbpro");
     }
 
-    function _lapAnswer(address who) internal view returns (bytes32) {
-        (uint256 day, string memory sign,) = plate.lapQuestion(who);
-        LicenceArt art = plate.ART();
-        for (uint256 i; i < 8; ++i) {
-            (string memory s, string memory a) = art.roadSign(i);
-            if (keccak256(bytes(s)) == keccak256(bytes(sign))) return keccak256(abi.encodePacked(day, a, who));
-        }
-        revert("sign not found");
+    function _drillCode(address who) internal view returns (bytes32) {
+        string[8] memory words = ["stop", "thirty", "brake", "white", "barrier", "fog", "classOf", "600"];
+        return keccak256(abi.encodePacked(words[(block.timestamp / 1 days) % 8], who));
     }
 
-    /// v2 on real holders: daily laps, a streak across two UTC days, endorsement after a convoy by name,
+    /// v2 on real holders: hazard drills on two UTC days (streak), endorsement after a convoy by name,
     /// and the by-name licence view that never returns the wallet.
-    function test_fork_realHoldersLapAndEndorse() public onlyFork {
+    function test_fork_realHoldersDrillAndEndorse() public onlyFork {
         vm.prank(BNBPRO);
         plate.enrol(1, "");
         vm.prank(WINDLEAF);
@@ -151,28 +145,28 @@ contract ForkTest is Test {
         vm.expectRevert(DrivingLicence.AlreadyEndorsed.selector);
         plate.endorse("windleaf");
 
-        bytes32 a = _lapAnswer(WINDLEAF);
+        bytes32 a = _drillCode(WINDLEAF);
         vm.prank(WINDLEAF);
-        plate.lap(a);
+        plate.drill(a);
         vm.prank(WINDLEAF);
-        vm.expectRevert(DrivingLicence.AlreadyLapped.selector);
-        plate.lap(a);
+        vm.expectRevert(DrivingLicence.AlreadyDrilled.selector);
+        plate.drill(a);
         vm.warp(block.timestamp + 1 days);
-        a = _lapAnswer(WINDLEAF);
+        a = _drillCode(WINDLEAF);
         vm.prank(WINDLEAF);
-        plate.lap(a);
+        plate.drill(a);
 
         DrivingLicence.LicenceView memory v = plate.licenceOfHandle("windleaf");
         assertEq(v.handle, "windleaf");
         assertEq(v.licence, 2);
-        assertEq(v.laps, 2);
+        assertEq(v.drills, 2);
         assertEq(v.streak, 2);
         assertEq(v.endorsements, 1);
         assertTrue(v.current);
         assertTrue(plate.isCurrent(WINDLEAF));
         DrivingLicence.Totals memory t = plate.totals();
         assertEq(t.drivers, 2);
-        assertEq(t.laps, 2);
+        assertEq(t.drills, 2);
         assertEq(t.endorsements, 1);
         assertEq(t.convoys, 1);
         assertGt(bytes(plate.tokenURI(2)).length, 3000);
@@ -225,15 +219,15 @@ contract ForkTest is Test {
         assertEq(plate.classOf(me), plate.CLASS_A());
         assertEq(plate.driverOf(me).reflexSecs, 12);
 
-        // v2: a current Class A licence opens the example FastLane; a lapsed one needs a refresher lap
+        // v2: a current Class A licence opens the example FastLane; a lapsed one needs a hazard drill
         FastLane lane = new FastLane(IDrivingLicence(address(plate)));
         vm.prank(me);
         lane.drive();
         vm.warp(block.timestamp + 8 days);
         assertFalse(lane.canDrive(me));
-        bytes32 lapAnswer = _lapAnswer(me);
+        bytes32 drillCode = _drillCode(me);
         vm.prank(me);
-        plate.lap(lapAnswer);
+        plate.drill(drillCode);
         vm.prank(me);
         lane.drive();
         assertEq(lane.tripsOf(me), 2);

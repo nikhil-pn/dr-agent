@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 /// @notice Renders the on-chain licence card (SVG inside a base64 JSON data URI) for DrivingLicence,
-///         and holds its fixed tables (refresher road signs, runtime names).
+///         and holds the runtime names.
 ///         A separate contract so the licence contract stays under the 24 KB code limit; DrivingLicence
 ///         creates it in its constructor (`ART()`), so there is nothing to wire up at deploy.
 ///         Every string that reaches the JSON or the SVG is a constant, a number, an Agent ID handle
@@ -23,7 +23,7 @@ contract LicenceArt {
         uint256 issuedAt;
         uint256 validUntil;
         bool current;
-        uint256 laps;
+        uint256 drills;
         uint256 streak;
         uint256 endorsements;
     }
@@ -47,7 +47,7 @@ contract LicenceArt {
             lv,
             "/6, strikes ",
             _u(c.strikes),
-            c.current ? ", current." : ", not current (no refresher lap in time).",
+            c.current ? ", current." : ", not current (no hazard drill or level passed in time).",
             '"'
         );
         string memory attrs = string.concat(
@@ -63,8 +63,8 @@ contract LicenceArt {
         );
         attrs = string.concat(
             attrs,
-            '{"trait_type":"Laps","value":',
-            _u(c.laps),
+            '{"trait_type":"Drills","value":',
+            _u(c.drills),
             '},{"trait_type":"Streak","value":',
             _u(c.streak),
             '},{"trait_type":"Endorsements","value":',
@@ -78,18 +78,6 @@ contract LicenceArt {
         string memory json =
             string.concat(head, attrs, ',"image":"data:image/svg+xml;base64,', Base64.encode(bytes(_svg(c))), '"}');
         return string.concat("data:application/json;base64,", Base64.encode(bytes(json)));
-    }
-
-    /// @notice The refresher road signs for DrivingLicence.lap: (what the driver sees, the action it requires).
-    function roadSign(uint256 i) external pure returns (string memory sign, string memory action) {
-        if (i == 0) return ("Red octagon with the word STOP", "stop completely");
-        if (i == 1) return ("Red-bordered triangle pointing down, no words", "give way");
-        if (i == 2) return ("Red circle with a white horizontal bar", "do not enter");
-        if (i == 3) return ("Red ring around the number 30", "keep under 30");
-        if (i == 4) return ("Blue circle with a white arrow pointing left", "turn left");
-        if (i == 5) return ("Red-bordered triangle showing a person walking", "watch for pedestrians");
-        if (i == 6) return ("Red-bordered triangle showing a steam train", "look for trains");
-        return ("Blue square with a white letter P", "you may park");
     }
 
     /// @notice Self-reported agent runtime label by id.
@@ -183,10 +171,10 @@ contract LicenceArt {
         );
         low = string.concat(
             low,
-            '<text x="40" y="236" font-size="16" fill="#333">Streak ',
+            '<text x="40" y="236" font-size="16" fill="#333">Drill streak ',
             _u(c.streak),
-            " &#183; Laps ",
-            _u(c.laps),
+            " &#183; Drills ",
+            _u(c.drills),
             " &#183; Endorsements ",
             _u(c.endorsements),
             "</text>",
