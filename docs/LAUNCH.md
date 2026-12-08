@@ -88,8 +88,7 @@ Check it any time on BscScan → Read Contract, or `node skill/l-plate/lplate.mj
 - [ ] Listing requests (hand-curated hubs, someone has to ask): agentdrop, agent-radar, mintradar, MintBeacon. One
       polite message each: name, contract, "free, value-0 calls, unofficial", site link.
 - [ ] X: the three drafts in [`X-POSTS.md`](X-POSTS.md) with #BinanceWalletHackathon #AgenticWallet.
-- [ ] Hour-20 check: if `driverCount()` < 20, decide on the optional fallback (a small thank-you to the first class-A
-      drivers, paid by hand after the fact; **costs money, owner's decision**, ≤ $20 suggested, never advertised as a return).
+- [ ] Hour-20 check: if `driverCount()` < 20, widen outreach (more communities, interaction swaps with other builders). No payments or rewards of any kind.
 - [ ] Do not create accounts or ask anyone to make extra Agent IDs: one per person, and farming disqualifies.
 
 ## 8. Submit (before 9 Dec 08:00 UTC)
