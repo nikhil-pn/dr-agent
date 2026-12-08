@@ -7,7 +7,11 @@ import { CONTRACT, DEFAULT_RPCS, IS_LIVE, RPCS, runtimeName, CLASS_NAMES } from 
 
 const client = createPublicClient({
   chain: bsc,
-  transport: fallback((RPCS.length ? RPCS : DEFAULT_RPCS).map((u) => http(u, { timeout: 10_000 }))),
+  // Several public nodes; viem moves to the next one when a node fails or is slow.
+  transport: fallback(
+    (RPCS.length ? RPCS : DEFAULT_RPCS).map((u) => http(u, { timeout: 6_000, retryCount: 1 })),
+    { retryCount: 1 },
+  ),
 });
 
 export type Driver = {
@@ -62,12 +66,14 @@ function toDriver(d: RawDriver): Driver {
   };
 }
 
-const cache = new Map<string, { at: number; value: unknown }>();
-async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+// Short in-process cache. Stores the promise, so parallel callers (page + metadata + OG image) share one read.
+const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
-  const value = await fn();
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>;
+  const value = fn();
   cache.set(key, { at: Date.now(), value });
+  value.catch(() => cache.delete(key)); // never cache a failure
   return value;
 }
 
@@ -170,3 +176,37 @@ export function rank(ds: Driver[]): Driver[] {
       a.licence - b.licence,
   );
 }
+
+export type Live = {
+  drivers: Driver[];
+  stats: RuntimeRow[];
+  error: string;
+};
+
+/** Everything the live sections need, in two view calls (plus one page of drivers per 150). Never throws. */
+export async function getLive(): Promise<Live> {
+  if (!IS_LIVE) return { drivers: [], stats: [], error: "" };
+  try {
+    const [drivers, stats] = await Promise.all([getDrivers(), getRuntimeStats()]);
+    return { drivers, stats, error: "" };
+  } catch (e) {
+    return { drivers: [], stats: [], error: (e as Error).message.split("\n")[0].slice(0, 160) };
+  }
+}
+
+export type Totals = { drivers: number; classA: number; passedAll: number; struck: number; runtimes: number; passRateA: number };
+
+export function totals(l: Live): Totals {
+  const d = l.drivers;
+  const classA = d.filter((x) => x.klass === 4).length;
+  return {
+    drivers: d.length,
+    classA,
+    passedAll: d.filter((x) => x.levels.length === 6).length,
+    struck: d.filter((x) => x.strikes > 0).length,
+    runtimes: l.stats.length,
+    passRateA: d.length ? Math.round((100 * classA) / d.length) : 0,
+  };
+}
+
+export const pct = (n: number, d: number) => (d ? Math.round((100 * n) / d) : 0);

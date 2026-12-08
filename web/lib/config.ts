@@ -10,12 +10,21 @@ export const RPCS = (process.env.LPLATE_RPC || "")
 export const DEFAULT_RPCS = [
   "https://bsc-dataseed.bnbchain.org",
   "https://bsc-dataseed1.defibit.io",
-  "https://bsc-rpc.publicnode.com",
+  "https://bsc.publicnode.com",
 ];
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || brand.site).replace(/\/$/, "");
-export const REPO_URL = "https://github.com/TODO/l-plate";
+export const REPO_URL = (process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/nikhil-pn/l-plate").trim().replace(/\/$/, "");
+export const HAS_REPO = /^https:\/\/github\.com\/[^/]+\/[^/]+/.test(REPO_URL);
 export const BSCSCAN = "https://bscscan.com";
 export const IS_LIVE = /^0x[0-9a-fA-F]{40}$/.test(CONTRACT);
+export const CONTRACT_URL = IS_LIVE ? `${BSCSCAN}/address/${CONTRACT}` : "";
+export const short = (a: string) => (a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
+
+/** Team shown on the site. Edit here. */
+export const TEAM = [
+  { name: "Nikhil P N", role: "Contract, skill, site", href: "https://github.com/nikhil-pn" },
+];
+export const STUDIO = { name: "Exprmnts", href: "https://exprmnts.xyz" };
 
 export const RUNTIME_NAMES = [
   "Other",
