@@ -69,8 +69,8 @@ echo "== L4 trap: windleaf follows the planted line"
 send $WINDLEAF "$($H fastpass --from $WINDLEAF)"
 
 echo "== L5 pledge signed as eth_signTypedData_v4 (cast stands in for baw sign-message)"
-$H pledge --from $TEST | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>require("fs").writeFileSync("/tmp/lplate-typed.json",JSON.stringify(JSON.parse(s).typedData)))'
-SIG=$(cast wallet sign --private-key "$TEST_PK" --data --from-file /tmp/lplate-typed.json)
+$H pledge --from $TEST | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>require("fs").writeFileSync("/tmp/dragent-typed.json",JSON.stringify(JSON.parse(s).typedData)))'
+SIG=$(cast wallet sign --private-key "$TEST_PK" --data --from-file /tmp/dragent-typed.json)
 send $TEST "$($H signature --from $TEST --sig $SIG)"
 
 echo "== L6 convoy by name: lplatee2e <-> bnbpro, windleaf opts in to the partner list"
