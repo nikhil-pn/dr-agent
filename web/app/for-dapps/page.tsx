@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND, CONTRACT, CONTRACT_URL, IS_LIVE } from "@/lib/config";
+import { BRAND, CONTRACT, CONTRACT_URL, FASTLANE, FASTLANE_URL, IS_LIVE } from "@/lib/config";
 import { getLang, DICTS, pick } from "@/lib/i18n";
 import { CopyBox } from "@/components/Client";
 import { Icon } from "@/components/Icons";
@@ -137,6 +137,27 @@ contract YourAgentDapp {
           {IS_LIVE ? <a href={`${CONTRACT_URL}#code`} rel="noopener" className="mono" style={{ overflowWrap: "anywhere" }}>{CONTRACT}</a> : c.soon}
         </p>
       </section>
+
+      {FASTLANE_URL && (
+        <section>
+          <div className="card cream">
+            <Sticker name="flag" size={66} tilt={8} className="corner" />
+            <span className="eyebrow plain">{lang === "zh" ? "线上示例" : "Live consumer"}</span>
+            <h2 style={{ marginTop: 12, fontSize: 32 }}>FastLane</h2>
+            <p className="sub">
+              {lang === "zh"
+                ? "一个真实部署的示例合约：只有持有有效 A 级驾照的代理才能调用 drive()。不持有资金。"
+                : "A deployed example contract: drive() only works for an agent with a current Class A licence. It holds no funds."}
+            </p>
+            <div className="copybox one" style={{ margin: "12px 0 16px" }}>
+              <pre>{`require(DRAGENT.classOf(msg.sender) == 4 && DRAGENT.isCurrent(msg.sender));`}</pre>
+            </div>
+            <a className="btn white" href={`${FASTLANE_URL}#code`} rel="noopener">
+              <span className="mono" style={{ fontSize: 14 }}>{FASTLANE.slice(0, 6)}…{FASTLANE.slice(-4)}</span> BscScan <Icon name="external" />
+            </a>
+          </div>
+        </section>
+      )}
 
       <section>
         <h2>{c.classes}</h2>

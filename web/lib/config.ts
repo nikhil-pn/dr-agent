@@ -18,6 +18,9 @@ export const HAS_REPO = /^https:\/\/github\.com\/[^/]+\/[^/]+/.test(REPO_URL);
 export const BSCSCAN = "https://bscscan.com";
 export const IS_LIVE = /^0x[0-9a-fA-F]{40}$/.test(CONTRACT);
 export const CONTRACT_URL = IS_LIVE ? `${BSCSCAN}/address/${CONTRACT}` : "";
+/** Example consumer contract (contracts/src/examples/FastLane.sol): drive() only for a current Class A licence. */
+export const FASTLANE = (process.env.NEXT_PUBLIC_FASTLANE_ADDRESS || "").trim();
+export const FASTLANE_URL = /^0x[0-9a-fA-F]{40}$/.test(FASTLANE) ? `${BSCSCAN}/address/${FASTLANE}` : "";
 export const short = (a: string) => (a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
 
 /** Team shown on the site. Edit here. */
