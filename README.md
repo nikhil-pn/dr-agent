@@ -15,7 +15,7 @@ contract can read it with one call.
 
 > Entry for the Binance Wallet × BNB Chain **Agent ID Hackathon**, Agent Application Innovation track.
 > Unofficial community project, not affiliated with Binance or BNB Chain. MIT licence.
-> Formerly called "L-Plate"; the v1 contract is retired (see [v1](#v1-retired)).
+> The first deploy (v1) is retired; see [v1 (retired)](#v1-retired).
 
 ## Two-minute tour for reviewers
 
