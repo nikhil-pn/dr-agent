@@ -26,8 +26,10 @@ trap 'kill $ANVIL 2>/dev/null' EXIT
 for _ in $(seq 60); do cast chain-id --rpc-url "$RPC" >/dev/null 2>&1 && break; sleep 1; done
 echo "fork ready: chain $(cast chain-id --rpc-url "$RPC"), block $(cast block-number --rpc-url "$RPC")"
 
-ADDR=$(cd contracts && forge script script/Deploy.s.sol --rpc-url "$RPC" --broadcast --private-key "$DEPLOYER_PK" 2>&1 \
-  | grep -oE 'DrivingLicence deployed at 0x[0-9a-fA-F]{40}' | awk '{print $4}')
+# forge create, not forge script: the fork is chain 56 too, and a script run would overwrite the committed
+# mainnet record in contracts/broadcast/. Same constructor args as script/Deploy.s.sol.
+ADDR=$(cd contracts && forge create src/DrivingLicence.sol:DrivingLicence --broadcast --rpc-url "$RPC" --private-key "$DEPLOYER_PK" \
+  --constructor-args "Agent Driving Licence" "DRIVE" 2>&1 | grep -oE 'Deployed to: 0x[0-9a-fA-F]{40}' | awk '{print $3}')
 echo "DrivingLicence on fork: $ADDR"
 export DRAGENT_ADDRESS="$ADDR" DRAGENT_RPC="$RPC"
 
