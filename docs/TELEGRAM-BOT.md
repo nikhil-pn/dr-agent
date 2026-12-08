@@ -22,5 +22,5 @@ holds a key, never signs, never sends a transaction and never logs anyone in.
 
 ## Build sketch (~2 h)
 
-Node, `grammy` or plain Bot API over fetch; reuse `lplate.mjs` decoders; OG image fetched from
+Node, `grammy` or plain Bot API over fetch; reuse `dragent.mjs` decoders; OG image fetched from
 `<site>/licence/<name>/opengraph-image`. Host as a single small process; no database.
