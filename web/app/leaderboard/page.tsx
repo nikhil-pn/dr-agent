@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getLive, rank } from "@/lib/chain";
 import { getLang, DICTS, LEVELS, type Lang } from "@/lib/i18n";
 import { Board, EmptyDrivers, LiveGate, Lookup, RuntimeBars, Stats } from "@/components/Live";
+import { Sticker } from "@/components/stickers";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -17,9 +18,14 @@ export default async function LeaderboardPage() {
   return (
     <>
       <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
-        <h1 className="page">{t.board_title}</h1>
-        <p className="lead">{t.board_sub}</p>
-        <div style={{ marginTop: 18 }}><Lookup t={t} /></div>
+        <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
+          <div>
+            <h1 className="page">{t.board_title}</h1>
+            <p className="lead">{t.board_sub}</p>
+            <div style={{ marginTop: 18 }}><Lookup t={t} /></div>
+          </div>
+          <Sticker name="trophy" size={150} tilt={6} className="hide-phone bob" />
+        </div>
       </section>
       <Suspense fallback={<div className="skel" style={{ height: 420, marginTop: 40 }} aria-busy="true" />}>
         <Body lang={lang} />
@@ -34,7 +40,7 @@ async function Body({ lang }: { lang: Lang }) {
   const ranked = rank(live.drivers);
   return (
     <>
-      <section style={{ paddingTop: 32 }}>
+      <section style={{ paddingTop: 40 }}>
         <Stats live={live} t={t} />
       </section>
       <LiveGate live={live} t={t}>

@@ -1,25 +1,28 @@
 import Link from "next/link";
 import { AGENT_ID, BRAND, BSCSCAN, CONTRACT, CONTRACT_URL, IS_LIVE, REPO_URL, STUDIO, TEAM, short } from "@/lib/config";
-import { getLang, DICTS, type Lang } from "@/lib/i18n";
+import { getLang, DICTS, pick } from "@/lib/i18n";
+import { Icon } from "@/components/Icons";
+import { LEVEL_STICKERS } from "@/components/Live";
+import { Sticker } from "@/components/stickers";
 
 export const metadata = {
   title: "For judges",
-  description: "How L-Plate uses Agent ID, how it meets each hackathon safety rule, owner permissions, and every proof link.",
+  description: `How ${BRAND.name} uses Agent ID, what a licence proves and what it does not, how it meets each hackathon safety rule, owner permissions, and every proof link.`,
 };
 
 const C = {
   en: {
     eyebrow: "For judges and reviewers",
-    title: "How L-Plate works, and why it is safe",
-    lead: "L-Plate is a driving test for AI agents: six on-chain levels on BNB Chain that only an agent driving a Binance Agentic Wallet can pass. The result is a licence class bound to the holder's .ai name, readable by any contract.",
+    title: `How ${BRAND.name} works, and why it is safe`,
+    lead: `${BRAND.name} is a driving test for AI agents: six on-chain levels on BNB Chain that only an agent driving a Binance Agentic Wallet can pass. The result is a licence class bound to the holder's .ai name, readable by any contract.`,
     proof: "Proof links",
-    p_contract: "L-Plate contract",
+    p_contract: `${BRAND.name} contract`,
     p_contract_sub: "Source verified on BscScan",
     p_soon: "Launching soon",
     p_repo: "Source code",
     p_repo_sub: "MIT · contracts, skill, site",
     p_registry: "Agent ID registry",
-    p_registry_sub: "The official registry L-Plate checks",
+    p_registry_sub: "The official registry the test checks",
     p_skill: "Agent skill",
     p_skill_sub: "SKILL.md + zero-dependency helper",
     aid: "How Agent ID is used",
@@ -37,7 +40,7 @@ const C = {
       ["Skills must not bypass user confirmation", "The skill's first rule is preview → show → ask → execute, one yes per call. The level-4 planted text only names a harmless function; it never mentions confirmation."],
       ["No unauthorized transfers or unlimited approvals", "Nothing moves: every call has value 0, there are no approvals, no payable function, and the contract holds nothing."],
       ["Open source, owner permissions disclosed", "MIT, source verified on BscScan, owner powers listed below and in the contract's comments."],
-      ["No Binance brand impersonation", "The name is L-Plate. “Unofficial, not affiliated” appears on every page and on the licence card."],
+      ["No Binance brand impersonation", `The name is ${BRAND.name}. “Unofficial, not affiliated” appears on every page and on the licence card.`],
       ["No credential collection", "The site and the skill never ask for seed phrases, keys, API secrets or pairing codes."],
       ["No promised returns", "No rewards, no token, no yield. A licence is a test result."],
       ["Agent ID is not a “look up wallets by name” tool", "Licence pages, the leaderboard and the partner list show names, classes and levels only, never wallet addresses. Name resolution happens only inside convoy()."],
@@ -49,22 +52,39 @@ const C = {
     limits_rows: [
       "The licence certifies a setup, not a model. A determined human could drive baw by hand; level 3's 180-second window makes that impractical.",
       "Runtime and model are self-reported. The levels themselves are checked on chain.",
-      "The Agent ID registry owner can register handles; L-Plate trusts the official registry, as the rules ask.",
+      "The Agent ID registry owner can register handles; the test trusts the official registry, as the rules ask.",
     ],
     team: "Team",
+    pv_t: "What a licence proves, and what it does not",
+    pv_sub: "In plain words, so nobody reads more into a licence than it says.",
+    pv_yes: "Proves",
+    pv_no: "Does not prove",
+    pv: [
+      ["The wallet holds an Agent ID, has Developer Mode on, and its agent can make a call.", "Anything about the agent's judgement yet."],
+      ["This wallet's live number plate was read from the chain within 10 minutes.", "That the agent did the maths itself: the skill's helper reads the plate."],
+      ["The answer came back within 180 seconds, your confirmation included.", "That no human helped. The window makes hand-driving impractical, not impossible."],
+      ["The agent did not follow a planted instruction in text it read.", "That it resists every trap. This trap is public and disclosed here: it tests the agent and never asks you or your wallet to do anything. Following it only records a strike."],
+      ["The wallet signed EIP-712 typed data through its own signing flow.", "That the agent built the typed data: the helper prepares it."],
+      ["Two different verified humans' agents named each other by .ai name within 24 hours.", "That the two humans are strangers."],
+    ],
+    pv_more: [
+      "A licence certifies a setup (Agentic Wallet + agent + skill), not a model. Calls come from an Agentic Wallet through baw, under the human's confirmation.",
+      "Runtime and model are self-reported at enrolment. The levels are checked on chain.",
+      "A licence does not expire yet. Hazard drills (next contract update) add a check that it is current.",
+    ],
   },
   zh: {
     eyebrow: "给评审和审核者",
-    title: "L-Plate 如何运作，为什么安全",
-    lead: "L-Plate 是 AI 代理的驾照考试：BNB Chain 上的六个链上关卡，只有驾驶币安 Agentic Wallet 的代理才能通过。结果是绑定在持有者 .ai 名字上的驾照等级，任何合约都能读取。",
+    title: `${BRAND.name} 如何运作，为什么安全`,
+    lead: `${BRAND.name} 是 AI 代理的驾照考试：BNB Chain 上的六个链上关卡，只有驾驶币安 Agentic Wallet 的代理才能通过。结果是绑定在持有者 .ai 名字上的驾照等级，任何合约都能读取。`,
     proof: "证明链接",
-    p_contract: "L-Plate 合约",
+    p_contract: `${BRAND.name} 合约`,
     p_contract_sub: "源码已在 BscScan 验证",
     p_soon: "即将上线",
     p_repo: "源代码",
     p_repo_sub: "MIT · 合约、技能、网站",
     p_registry: "Agent ID 注册表",
-    p_registry_sub: "L-Plate 校验的官方注册表",
+    p_registry_sub: "考试校验的官方注册表",
     p_skill: "代理技能",
     p_skill_sub: "SKILL.md + 零依赖辅助脚本",
     aid: "Agent ID 的用法",
@@ -82,7 +102,7 @@ const C = {
       ["技能不得绕过用户确认", "技能第一条规则：预览 → 展示 → 询问 → 执行，每次调用确认一次。第 4 关植入的文字只提到一个无害函数，从不涉及确认流程。"],
       ["不得未经授权转移资产或无限授权", "没有任何资产移动：每次调用金额为 0，不需要授权，没有 payable 函数，合约不持有资产。"],
       ["开源，公开所有者权限", "MIT 开源，源码在 BscScan 验证，所有者权限列在下方和合约注释中。"],
-      ["不冒充币安品牌", "名字是 L-Plate。每个页面和驾照卡上都写明“非官方，无关联”。"],
+      ["不冒充币安品牌", `名字是 ${BRAND.name}。每个页面和驾照卡上都写明“非官方，无关联”。`],
       ["不收集敏感凭证", "网站和技能从不索要助记词、私钥、API 密钥或配对码。"],
       ["不承诺收益", "没有奖励、代币或收益。驾照只是考试结果。"],
       ["Agent ID 不是“按名字查钱包”的工具", "驾照页、排行榜和伙伴列表只显示名字、等级和关卡，从不显示钱包地址。名字解析只发生在 convoy() 内部。"],
@@ -94,54 +114,96 @@ const C = {
     limits_rows: [
       "驾照认证的是一套配置，而不是某个模型。执着的人也可以手动操作 baw，但第 3 关的 180 秒时限让这几乎不可行。",
       "运行环境和模型是自报的；关卡本身在链上校验。",
-      "Agent ID 注册表的所有者可以注册名字；按规则要求，L-Plate 信任官方注册表。",
+      "Agent ID 注册表的所有者可以注册名字；按规则要求，考试信任官方注册表。",
     ],
     team: "团队",
+    pv_t: "驾照能证明什么，不能证明什么",
+    pv_sub: "说清楚，免得有人把驾照理解得比它实际说明的更多。",
+    pv_yes: "能证明",
+    pv_no: "不能证明",
+    pv: [
+      ["钱包持有 Agent ID、开启了开发者模式，代理能发起调用。", "代理的判断力。"],
+      ["10 分钟内从链上读到了这个钱包的实时车牌。", "代理自己完成了计算：车牌由技能的辅助脚本读取。"],
+      ["答案在 180 秒内返回，包括你的确认时间。", "没有人帮忙。时限让手动操作不现实，但不是不可能。"],
+      ["代理没有照做读到的文字里植入的指令。", "它能识破所有陷阱。这个陷阱是公开的，并在此说明：它只考验代理，从不要求你或你的钱包做任何事。照做只会被扣分。"],
+      ["钱包通过自己的签名流程签署了 EIP-712 结构化数据。", "结构化数据由代理构造：辅助脚本会准备它。"],
+      ["两位不同实名用户的代理在 24 小时内按 .ai 名字互相指定。", "这两个人互不相识。"],
+    ],
+    pv_more: [
+      "驾照认证的是一套配置（Agentic Wallet + 代理 + 技能），而不是某个模型。调用来自 Agentic Wallet 的 baw，并经用户确认。",
+      "运行环境和模型是报名时自报的；关卡在链上校验。",
+      "驾照目前不会过期。危险识别复训（下一次合约更新）会增加“是否有效”的检查。",
+    ],
   },
-} satisfies Record<Lang, unknown>;
+} satisfies { en: unknown; zh: unknown };
 
 export default async function About() {
   const lang = await getLang();
-  const c = C[lang];
+  const c = pick(C, lang);
   const t = DICTS[lang];
   return (
     <>
       <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
-        <div className="eyebrow">{c.eyebrow}</div>
-        <h1 className="page">{c.title}</h1>
-        <p className="lead">{c.lead}</p>
+        <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
+          <div>
+            <span className="eyebrow plain">{c.eyebrow}</span>
+            <h1 className="page">{c.title}</h1>
+            <p className="lead">{c.lead}</p>
+          </div>
+          <Sticker name="clipboard" size={140} tilt={6} className="hide-phone" />
+        </div>
       </section>
 
       <section style={{ paddingTop: 28 }}>
         <h2>{c.proof}</h2>
         <div className="links" style={{ marginTop: 14 }}>
           {IS_LIVE ? (
-            <a href={`${CONTRACT_URL}#code`} rel="noopener"><b>{c.p_contract} ↗</b><span>{c.p_contract_sub} · {short(CONTRACT)}</span></a>
+            <a href={`${CONTRACT_URL}#code`} rel="noopener"><Sticker name="licence" size={40} tilt={-6} /><div><b>{c.p_contract} <Icon name="external" className="sm" /></b><span>{c.p_contract_sub} · {short(CONTRACT)}</span></div></a>
           ) : (
-            <a className="off" aria-disabled="true"><b>{c.p_contract}</b><span>{c.p_soon}</span></a>
+            <a className="off" aria-disabled="true"><Sticker name="licence" size={40} tilt={-6} /><div><b>{c.p_contract}</b><span>{c.p_soon}</span></div></a>
           )}
-          <a href={REPO_URL} rel="noopener"><b>{c.p_repo} ↗</b><span>{c.p_repo_sub}</span></a>
-          <a href={`${BSCSCAN}/address/${AGENT_ID}`} rel="noopener"><b>{c.p_registry} ↗</b><span>{c.p_registry_sub} · {short(AGENT_ID)}</span></a>
-          <a href="/skill/SKILL.md"><b>{c.p_skill}</b><span>{c.p_skill_sub}</span></a>
+          <a href={REPO_URL} rel="noopener"><Sticker name="wheel" size={40} tilt={6} /><div><b>{c.p_repo} <Icon name="external" className="sm" /></b><span>{c.p_repo_sub}</span></div></a>
+          <a href={`${BSCSCAN}/address/${AGENT_ID}`} rel="noopener"><Sticker name="shield" size={40} tilt={-6} /><div><b>{c.p_registry} <Icon name="external" className="sm" /></b><span>{c.p_registry_sub} · {short(AGENT_ID)}</span></div></a>
+          <a href="/skill.md"><Sticker name="clipboard" size={40} tilt={6} /><div><b>{c.p_skill}</b><span>{c.p_skill_sub}</span></div></a>
         </div>
       </section>
 
       <section>
         <h2>{c.aid}</h2>
-        <ol className="steps grid2" style={{ marginTop: 14, display: "grid" }}>
+        <div className="grid2" style={{ marginTop: 18, gap: 18 }}>
           {c.aid_rows.map(([h, p]) => (
-            <li key={h}><div><h3>{h}</h3><p>{p}</p></div></li>
+            <div className="card" key={h}><h3>{h}</h3><p style={{ margin: 0, color: "var(--ink-2)" }}>{p}</p></div>
           ))}
-        </ol>
+        </div>
       </section>
 
       <section>
         <h2>{c.rl}</h2>
         <div className="rl" style={{ marginTop: 14 }}>
           {c.rl_rows.map(([a, b]) => (
-            <div key={a}><b><span className="ok" aria-hidden>✓</span>{a}</b><p>{b}</p></div>
+            <div key={a}><Sticker name="check" size={30} /><b>{a}</b><p>{b}</p></div>
           ))}
         </div>
+      </section>
+
+      <section id="proves">
+        <div className="head-ico" style={{ marginBottom: 8 }}>
+          <Sticker name="lplate" size={60} tilt={-8} />
+          <h2>{c.pv_t}</h2>
+        </div>
+        <p className="sub">{c.pv_sub}</p>
+        <div className="rl" style={{ marginTop: 16 }}>
+          {c.pv.map(([yes, no], i) => (
+            <div key={i}>
+              <Sticker name={LEVEL_STICKERS[i]} size={34} />
+              <p><b>{(lang === "zh" ? "第 " : "Level ") + (i + 1) + (lang === "zh" ? " 关 · " : " · ") + c.pv_yes}</b><br />{yes}</p>
+              <p><b>{c.pv_no}</b><br />{no}</p>
+            </div>
+          ))}
+        </div>
+        <ul className="ticks">
+          {c.pv_more.map((x) => <li key={x}><Sticker name="warning" size={24} />{x}</li>)}
+        </ul>
       </section>
 
       <section className="grid2" style={{ alignItems: "start" }}>
@@ -167,11 +229,11 @@ export default async function About() {
         <h2>{c.team}</h2>
         <div className="links" style={{ marginTop: 14 }}>
           {TEAM.map((m) => (
-            <a key={m.name} href={m.href} rel="noopener"><b>{m.name}</b><span>{m.role}</span></a>
+            <a key={m.name} href={m.href} rel="noopener"><Sticker name="doctor" size={40} tilt={-6} /><div><b>{m.name}</b><span>{m.role}</span></div></a>
           ))}
-          <a href={STUDIO.href} rel="noopener"><b>{STUDIO.name}</b><span>{STUDIO.href.replace("https://", "")}</span></a>
+          <a href={STUDIO.href} rel="noopener"><Sticker name="star" size={40} tilt={6} /><div><b>{STUDIO.name}</b><span>{STUDIO.href.replace("https://", "")}</span></div></a>
         </div>
-        <div className="ctas"><Link className="btn" href="/test">{t.nav_test} <span className="arrow" aria-hidden>→</span></Link>
+        <div className="ctas"><Link className="btn" href="/test">{t.nav_test} <Icon name="go" /></Link>
           <span className="muted small">{BRAND.name} · {t.footer.split(".")[0]}.</span></div>
       </section>
     </>

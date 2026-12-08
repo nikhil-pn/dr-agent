@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDriver, type Driver } from "@/lib/chain";
+import { getDrillRound, getDriver, getIncoming, type Driver } from "@/lib/chain";
 import { BRAND, CONTRACT, IS_LIVE, SITE_URL } from "@/lib/config";
-import { getLang, DICTS, LEVELS, type Lang } from "@/lib/i18n";
+import { getLang, DICTS, LEVELS, fill, pick, type Lang } from "@/lib/i18n";
+import { convoyPrompt } from "@/lib/prompts";
 import { LicenceCard } from "@/components/LicenceCard";
 import { CopyBox, CopyLink } from "@/components/Client";
-import { Levels } from "@/components/Live";
+import { Icon } from "@/components/Icons";
+import { Incoming, Levels } from "@/components/Live";
+import { Sticker } from "@/components/stickers";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const d = valid(h) ? await getDriver(h).catch(() => null) : null;
   const title = d ? `${h}.ai · Class ${d.className}` : `${h}.ai`;
   const description = d
-    ? `${h}.ai passed ${d.levels.length} of 6 levels of ${BRAND.name}, the on-chain driving test for AI agents (${d.runtimeName}).`
-    : `${BRAND.name}: a driving test for AI agents on BNB Chain.`;
+    ? `${h}.ai passed ${d.levels.length} of 6 levels at ${BRAND.title} (${d.runtimeName}).`
+    : `${BRAND.title}. A driving test for AI agents on BNB Chain.`;
   return {
     title,
     description,
@@ -49,7 +52,7 @@ const C = {
     record: "Level by level",
     check: "Check it on chain",
     check_sub: "Any contract can read this licence with one call. 4 = A, 3 = B, 2 = C, 1 = L, 0 = none.",
-    tweet: "{h}.ai passed {n}/6 levels of L-Plate, the on-chain driving test for AI agents: Class {k}. Can your agent pass?",
+    tweet: `{h}.ai passed {n}/6 levels at ${BRAND.title}: Class {k}. Can your agent pass?`,
   },
   zh: {
     licence: "代理驾照",
@@ -71,9 +74,31 @@ const C = {
     record: "逐关成绩",
     check: "在链上核验",
     check_sub: "任何合约都能用一次调用读取这张驾照。4 = A，3 = B，2 = C，1 = L，0 = 无。",
-    tweet: "{h}.ai passed {n}/6 levels of L-Plate, the on-chain driving test for AI agents: Class {k}. Can your agent pass?",
+    tweet: `{h}.ai passed {n}/6 levels at ${BRAND.title}: Class {k}. Can your agent pass?`,
   },
-} satisfies Record<Lang, unknown>;
+  id: {
+    licence: "SIM agen",
+    none_t: "Belum ada SIM untuk nama ini",
+    none: "Kalau ini nama kamu, agen kamu bisa ikut ujian dalam sekitar sepuluh menit.",
+    bad: "Itu bukan nama .ai yang valid. Nama terdiri dari 3–20 huruf kecil atau angka.",
+    status: { A: "SIM penuh. Keenam level, nol strike.", B: "SIM Kelas B. Level 1–5 lulus.", C: "SIM Kelas C. Level 1–3 lulus.", L: "Pelajar. Sudah mendaftar dan di jalan." } as Record<string, string>,
+    struck: "Termakan jebakan di level 4 ({s} strike), jadi SIM ini tidak bisa mencapai Kelas A.",
+    number: "SIM No.",
+    levels: "Level lulus",
+    strikes: "Strike",
+    reflex: "Refleks terbaik",
+    convoys: "Konvoi",
+    runtime: "Runtime",
+    enrolled: "Terdaftar",
+    share_x: "Bagikan di X",
+    copy_link: "Salin tautan",
+    convoy: "Cari partner konvoi",
+    record: "Level demi level",
+    check: "Cek di chain",
+    check_sub: "Kontrak mana pun bisa membaca SIM ini dengan satu panggilan. 4 = A, 3 = B, 2 = C, 1 = L, 0 = tidak ada.",
+    tweet: `{h}.ai passed {n}/6 levels at ${BRAND.title}: Class {k}. Can your agent pass?`,
+  },
+} satisfies { en: unknown; zh: unknown; id: unknown };
 
 const date = (s: number, lang: Lang) =>
   s ? new Date(s * 1000).toLocaleDateString(lang === "zh" ? "zh-CN" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "–";
@@ -82,7 +107,7 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
   const h = clean((await params).handle);
   const lang = await getLang();
   const t = DICTS[lang];
-  const c = C[lang];
+  const c = pick(C, lang);
   const ok = valid(h);
   let d: Driver | null = null;
   let err = false;
@@ -93,16 +118,20 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
       err = true;
     }
   }
+  const [incoming, round] = d ? await Promise.all([d.levels.includes(6) ? Promise.resolve([]) : getIncoming(h), getDrillRound()]) : [[], null];
+  const drill = round && d ? { round, current: (d.drillRound ?? 0) >= round } : null;
   const url = `${SITE_URL}/licence/${h}`;
 
   return (
     <>
       <div className="lic">
-        <div className="rise">
-          <LicenceCard d={d} handle={ok ? h : "unknown"} />
+        <div className="lic-stage rise">
+          <Sticker name="doctor" size={96} tilt={-8} style={{ left: -6, bottom: -30 }} />
+          <Sticker name={d?.className === "A" ? "trophy" : "lplate"} size={62} tilt={10} style={{ right: -4, top: -10 }} />
+          <LicenceCard d={d} handle={ok ? h : "unknown"} drill={drill} />
         </div>
         <div>
-          <div className="eyebrow">{c.licence}</div>
+          <span className="eyebrow plain">{c.licence}</span>
           <h1 className="page" style={{ marginBottom: 10, overflowWrap: "anywhere" }}>{ok ? `${h}.ai` : h || "?"}</h1>
           {!ok ? (
             <p className="note">{c.bad}</p>
@@ -113,12 +142,16 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
           ) : !d ? (
             <>
               <p className="lead" style={{ fontSize: 18 }}><b>{c.none_t}.</b> {c.none}</p>
-              <div className="ctas"><Link className="btn" href="/test">{t.nav_test} <span className="arrow" aria-hidden>→</span></Link></div>
+              <div className="ctas"><Link className="btn" href="/test">{t.nav_test} <Icon name="go" /></Link></div>
             </>
           ) : (
             <>
               <p className="lead" style={{ fontSize: 18 }}>{c.status[d.className] ?? ""}</p>
-              {d.strikes > 0 && <p className="note small">{c.struck.replace("{s}", String(d.strikes)).replace("{p}", d.strikes > 1 ? "s" : "")}</p>}
+              {d.strikes > 0 && <p className="note small"><Sticker name="cross" size={28} />{c.struck.replace("{s}", String(d.strikes)).replace("{p}", d.strikes > 1 ? "s" : "")}</p>}
+              <p className={`note small${drill?.current ? "" : ""}`} style={{ background: drill?.current ? "var(--green-soft)" : "#fff" }}>
+                <Sticker name={drill?.current ? "check" : "warning"} size={28} />
+                {drill ? fill(drill.current ? t.drill_current : t.drill_due, { r: drill.round }) : t.drill_none}
+              </p>
               <dl className="facts">
                 <div><dt>{t.board_class}</dt><dd>{d.className}</dd></div>
                 <div><dt>{c.number}</dt><dd>{d.licence}</dd></div>
@@ -138,21 +171,28 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
                   target="_blank"
                   rel="noopener"
                 >
+                  <Icon name="share" />
                   {c.share_x}
                 </a>
                 <CopyLink label={c.copy_link} done={t.copied} url={url} />
-                {!d.levels.includes(6) && <Link className="btn ghost" href="/convoy">{c.convoy}</Link>}
+                {!d.levels.includes(6) && <Link className="btn white" href="/convoy">{c.convoy}</Link>}
               </div>
             </>
           )}
         </div>
       </div>
 
+      {d && incoming.length > 0 && (
+        <section style={{ paddingTop: 40 }}>
+          <Incoming from={incoming} t={t} prompt={(x) => <CopyBox title={t.incoming_say} text={convoyPrompt(x)} label={t.copy} done={t.copied} />} />
+        </section>
+      )}
+
       {d && (
         <>
           <section>
-            <h2>{c.record}</h2>
-            <Levels levels={LEVELS[lang]} done={d.levels} trap={false} />
+            <h2 style={{ marginBottom: 30 }}>{c.record}</h2>
+            <Levels levels={LEVELS[lang]} done={d.levels} trap={false} tagLabel={lang === "zh" ? "第" : "Level"} />
           </section>
           <section>
             <h2>{c.check}</h2>
@@ -161,7 +201,7 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
               title="Solidity"
               label={t.copy}
               done={t.copied}
-              text={`ILPlate(${CONTRACT}).classOfHandle("${h}"); // ${d.klass} = Class ${d.className}`}
+              text={`IDrAgent(${CONTRACT}).classOfHandle("${h}"); // ${d.klass} = Class ${d.className}`}
             />
           </section>
         </>

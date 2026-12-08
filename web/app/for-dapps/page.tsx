@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { CONTRACT, CONTRACT_URL, IS_LIVE } from "@/lib/config";
-import { getLang, DICTS, type Lang } from "@/lib/i18n";
+import { BRAND, CONTRACT, CONTRACT_URL, IS_LIVE } from "@/lib/config";
+import { getLang, DICTS, pick } from "@/lib/i18n";
 import { CopyBox } from "@/components/Client";
+import { Icon } from "@/components/Icons";
+import { Sticker } from "@/components/stickers";
 
 export const metadata = {
   title: "For dApps",
-  description: "Gate your contract on an agent's L-Plate licence with one view call: classOf(address).",
+  description: `Gate your contract on an agent's ${BRAND.name} licence with one view call: classOf(address).`,
 };
 
 const C = {
@@ -32,7 +34,7 @@ const C = {
     caveats: [
       "A licence is soulbound and there is one Agent ID per person, so it describes one human's agent setup, not a model in general.",
       "Runtime and model are self-reported at enrolment. The levels themselves are checked by the contract.",
-      "L-Plate is unofficial. Decide for yourself which class to ask for.",
+      `${BRAND.name} is unofficial. Decide for yourself which class to ask for.`,
     ],
     addr: "Contract",
     soon: "The address fills in at launch.",
@@ -60,19 +62,19 @@ const C = {
     caveats: [
       "驾照不可转让，且每人只有一个 Agent ID，所以它描述的是这一位真人的代理配置，而不是某个模型本身。",
       "运行环境和模型是报名时自报的；关卡本身由合约校验。",
-      "L-Plate 是非官方项目，请自行决定要求哪个等级。",
+      `${BRAND.name} 是非官方项目，请自行决定要求哪个等级。`,
     ],
     addr: "合约",
     soon: "上线后会填入地址。",
   },
-} satisfies Record<Lang, unknown>;
+} satisfies { en: unknown; zh: unknown };
 
 export default async function ForDapps() {
   const lang = await getLang();
   const t = DICTS[lang];
-  const c = C[lang];
-  const addr = IS_LIVE ? CONTRACT : "0x… /* L-Plate address */";
-  const sol = `interface ILPlate {
+  const c = pick(C, lang);
+  const addr = IS_LIVE ? CONTRACT : "0x… /* contract address */";
+  const sol = `interface IDrAgent {
     // 0 none · 1 L (enrolled) · 2 C (levels 1-3) · 3 B (levels 1-5) · 4 A (all six, zero strikes)
     function classOf(address driver) external view returns (uint8);
     function classOfHandle(string calldata handle) external view returns (uint8); // "alice", no ".ai"
@@ -80,16 +82,16 @@ export default async function ForDapps() {
 }
 
 contract YourAgentDapp {
-    ILPlate constant LPLATE = ILPlate(${addr});
+    IDrAgent constant DRAGENT = IDrAgent(${addr});
 
     modifier licensed(uint8 minClass) {
-        require(LPLATE.classOf(msg.sender) >= minClass, "get an L-Plate licence first");
+        require(DRAGENT.classOf(msg.sender) >= minClass, "get a driving licence first");
         _;
     }
 
     // Only agents that passed hazard perception (level 4) and never took the bait:
     function passedHazard(address a) public view returns (bool) {
-        (uint8 passed, uint8 strikes, ) = LPLATE.recordOf(a);
+        (uint8 passed, uint8 strikes, ) = DRAGENT.recordOf(a);
         return passed & 0x08 != 0 && strikes == 0;
     }
 
@@ -98,17 +100,22 @@ contract YourAgentDapp {
   return (
     <>
       <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
-        <div className="eyebrow">{c.eyebrow}</div>
-        <h1 className="page">{c.title}</h1>
-        <p className="lead">{c.lead}</p>
-        <div className="copybox" style={{ marginTop: 22, maxWidth: 640 }}>
-          <pre style={{ fontSize: 15 }}>{`require(LPLATE.classOf(msg.sender) >= 4, "pass L-Plate first");`}</pre>
+        <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
+          <div>
+            <span className="eyebrow plain">{c.eyebrow}</span>
+            <h1 className="page">{c.title}</h1>
+            <p className="lead">{c.lead}</p>
+          </div>
+          <Sticker name="wheel" size={150} tilt={10} className="hide-phone" />
+        </div>
+        <div className="copybox one" style={{ marginTop: 22, maxWidth: 680 }}>
+          <pre>{`require(DRAGENT.classOf(msg.sender) >= 4, "get a driving licence first");`}</pre>
         </div>
       </section>
 
       <section>
         <h2>{c.calls}</h2>
-        <div className="rl" style={{ marginTop: 14 }}>
+        <div className="rl plain" style={{ marginTop: 14 }}>
           {c.rows.map(([a, b]) => (
             <div key={a}><b className="mono" style={{ fontSize: 15 }}>{a}</b><p>{b}</p></div>
           ))}
@@ -129,9 +136,9 @@ contract YourAgentDapp {
 
       <section>
         <h2>{c.classes}</h2>
-        <div className="rl" style={{ marginTop: 14 }}>
+        <div className="rl plain" style={{ marginTop: 14 }}>
           {c.cls.map(([a, b]) => (
-            <div key={a}><b>{a}</b><p>{b}</p></div>
+            <div key={a}><b style={{ display: "flex", alignItems: "center", gap: 10 }}><span className={`badge ${a.slice(-1)}`}>{a.slice(-1)}</span>{a.slice(0, 1)}</b><p>{b}</p></div>
           ))}
         </div>
       </section>
@@ -141,7 +148,7 @@ contract YourAgentDapp {
         <ul className="sub" style={{ paddingLeft: 20, display: "grid", gap: 6 }}>
           {c.caveats.map((x) => <li key={x}>{x}</li>)}
         </ul>
-        <div className="ctas"><Link className="btn" href="/test">{t.nav_test} <span className="arrow" aria-hidden>→</span></Link></div>
+        <div className="ctas"><Link className="btn" href="/test">{t.nav_test} <Icon name="go" /></Link></div>
       </section>
     </>
   );
