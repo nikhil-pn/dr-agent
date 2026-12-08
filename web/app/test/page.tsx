@@ -24,7 +24,7 @@ const C = {
     ],
     paste: "Paste one prompt into your agent",
     paste_sub: "Pick the agent you use. Shell agents can go all the way to Class A; Binance AI Pro can do level 1.",
-    tab_shell: "Claude Code · OpenClaw · Codex",
+    tab_shell: "Claude Code & other shell agents",
     tab_aipro: "Binance AI Pro",
     shell_t: "Prompt for shell agents",
     shell_note: "Prefer to install the skill first? Run these, then say “take the L-Plate test”:",
@@ -60,7 +60,7 @@ const C = {
     ],
     paste: "把一段提示词粘贴给你的代理",
     paste_sub: "选择你用的代理。命令行代理可以一路考到 A 级；Binance AI Pro 可以完成第 1 关。",
-    tab_shell: "Claude Code · OpenClaw · Codex",
+    tab_shell: "Claude Code 等命令行代理",
     tab_aipro: "Binance AI Pro",
     shell_t: "命令行代理提示词",
     shell_note: "想先安装技能？运行以下命令，然后说“take the L-Plate test”：",
@@ -97,8 +97,9 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
   const q = ((await searchParams).name || "").toLowerCase().trim().replace(/\.ai$/, "").slice(0, 20);
 
   const shellPrompt = `Take the ${BRAND.name} driving test for AI agents with my Agentic Wallet on BNB Chain.
-If missing, install: npx skills add binance/binance-skills-hub/skills/binance-web3/binance-agentic-wallet
-                     npx skills add ${SITE_URL}/skill/l-plate.zip
+If missing, install these two skills:
+  npx skills add binance/binance-skills-hub/skills/binance-web3/binance-agentic-wallet
+  npx skills add ${SITE_URL}/skill/l-plate.zip
 Follow the l-plate SKILL.md. Start with level 1 and go as far as you can.
 Show me every preview and wait for my yes before each execute.`;
 

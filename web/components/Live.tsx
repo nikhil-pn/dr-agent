@@ -56,7 +56,7 @@ export function RuntimeBars({ stats, t, levels }: { stats: RuntimeRow[]; t: T; l
         <div className="rt" key={r.runtime}>
           <div className="rt-head">
             <b>{r.name}</b>
-            <span className="num-tab">{r.enrolled} {t.rt_drivers}</span>
+            <span className="num-tab">{r.enrolled} {r.enrolled === 1 ? t.rt_driver : t.rt_drivers}</span>
           </div>
           <div className="rt-bars">
             {[2, 3, 4, 5, 6].map((l) => {

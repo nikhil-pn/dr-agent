@@ -245,8 +245,8 @@ section { padding: clamp(40px, 7vw, 76px) 0 0; }
 .empty .btn { margin-top: 14px; }
 
 /* ---------- forms ---------- */
-form.lookup { display: flex; align-items: stretch; gap: 8px; max-width: 440px; }
-.field { flex: 1; display: flex; align-items: center; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 0 16px; min-height: 48px; transition: border-color 150ms ease; }
+form.lookup { display: flex; align-items: stretch; gap: 8px; max-width: 440px; width: 100%; }
+.field { flex: 1; min-width: 0; display: flex; align-items: center; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 0 16px; min-height: 48px; transition: border-color 150ms ease; }
 .field:focus-within { border-color: var(--ink); }
 .field input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); outline: none; padding: 0; height: 46px; }
 .field span { color: var(--muted); font-weight: 600; }
@@ -315,4 +315,16 @@ footer { border-top: 1px solid var(--line); margin-top: clamp(56px, 9vw, 110px);
   .ctas .btn { flex: 1 1 auto; }
   .stat { min-height: 100px; padding: 14px; }
   .card { padding: 18px; }
+}
+form.lookup .btn { flex: none; white-space: nowrap; }
+.section-head form.lookup { width: 100%; max-width: 420px; }
+.stats + .empty, .stats + [role="status"] { margin-top: 12px; }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 520px; border-radius: 14px; }
+.tab { white-space: normal; line-height: 1.2; padding: 8px 12px; border-radius: 10px; }
+@media (max-width: 620px) {
+  .steps > li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; }
+  .steps > li::before { width: 30px; height: 30px; font-size: 14px; }
+  .steps h3 { margin-top: 0; }
+  .copybox { padding: 14px 12px; }
+  .copybox pre { font-size: 12.5px; }
 }
