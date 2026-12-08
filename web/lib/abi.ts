@@ -1,4 +1,8 @@
-// Generated from contracts/out/LPlate.sol/LPlate.json (read-only functions the site uses).
+// THE contract ABI module: every contract read on the site goes through lib/chain.ts with these ABIs.
+// v1: generated from contracts/out/LPlate.sol/LPlate.json (read-only functions the site uses).
+// When v2 lands, replace `lplateAbi` here. Optional v2 features are detected by name in lib/chain.ts
+// (`hasFn`): hazard drills read `drillRound()` and an optional `drillRound` field on the driver struct;
+// anything missing degrades to "arrives with the next contract update".
 export const lplateAbi = [
   {
     "type": "function",
@@ -419,6 +423,13 @@ export const lplateAbi = [
         "internalType": "uint256"
       }
     ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "convoyRequest",
+    "inputs": [{ "name": "", "type": "address", "internalType": "address" }],
+    "outputs": [{ "name": "", "type": "address", "internalType": "address" }],
     "stateMutability": "view"
   }
 ] as const;

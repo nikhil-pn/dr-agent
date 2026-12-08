@@ -29,6 +29,8 @@ export type Driver = {
   lastPassAt: number;
   reflexSecs: number;
   model: string;
+  /** v2 (optional): last hazard-drill round this driver sat; undefined on v1. */
+  drillRound?: number;
 };
 
 type RawDriver = {
@@ -44,6 +46,7 @@ type RawDriver = {
   lastPassAt: number;
   reflexSecs: number;
   model: string;
+  drillRound?: number;
 };
 
 // The site never exposes wallet addresses: `driver` is dropped here.
@@ -63,8 +66,12 @@ function toDriver(d: RawDriver): Driver {
     lastPassAt: Number(d.lastPassAt),
     reflexSecs: Number(d.reflexSecs),
     model: d.model,
+    drillRound: d.drillRound === undefined ? undefined : Number(d.drillRound),
   };
 }
+
+/** True when the ABI in lib/abi.ts has a function with this name (v2 features switch on by themselves). */
+const hasFn = (name: string) => (lplateAbi as readonly { type: string; name?: string }[]).some((f) => f.type === "function" && f.name === name);
 
 // Short in-process cache. Stores the promise, so parallel callers (page + metadata + OG image) share one read.
 const cache = new Map<string, { at: number; value: Promise<unknown> }>();
@@ -79,11 +86,11 @@ function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T>
 
 const addr = CONTRACT as `0x${string}`;
 
-export async function getDrivers(): Promise<Driver[]> {
-  if (!IS_LIVE) return [];
-  return cached("drivers", 20_000, async () => {
+// Raw rows keep the wallet address for server-side matching only (convoy requests). Never returned to pages.
+function getRawDrivers(): Promise<RawDriver[]> {
+  return cached("raw", 20_000, async () => {
     const n = Number(await client.readContract({ address: addr, abi: lplateAbi, functionName: "driverCount" }));
-    const out: Driver[] = [];
+    const out: RawDriver[] = [];
     const page = 150;
     for (let from = 0; from < n; from += page) {
       const rows = (await client.readContract({
@@ -92,10 +99,66 @@ export async function getDrivers(): Promise<Driver[]> {
         functionName: "drivers",
         args: [BigInt(from), BigInt(page)],
       })) as readonly RawDriver[];
-      out.push(...rows.map(toDriver));
+      out.push(...rows);
     }
     return out;
   });
+}
+
+export async function getDrivers(): Promise<Driver[]> {
+  if (!IS_LIVE) return [];
+  return (await getRawDrivers()).map(toDriver);
+}
+
+export type ConvoyRequest = { from: string; to: string };
+
+/**
+ * Open convoy requests between enrolled drivers, by handle only. Reads convoyRequest(driver) for every driver in one
+ * multicall. A request lapses 24 h after the caller's convoy() call; the contract has no view for that time, so this
+ * shows every request still stored (a formed convoy deletes both).
+ */
+export async function getConvoyRequests(): Promise<ConvoyRequest[]> {
+  if (!IS_LIVE || !hasFn("convoyRequest")) return [];
+  return cached("convoyReq", 30_000, async () => {
+    const raw = await getRawDrivers();
+    if (!raw.length) return [];
+    const res = await client.multicall({
+      allowFailure: true,
+      contracts: raw.map((d) => ({ address: addr, abi: lplateAbi, functionName: "convoyRequest" as const, args: [d.driver as `0x${string}`] as const })),
+    });
+    const byAddr = new Map(raw.map((d) => [d.driver.toLowerCase(), d.handle]));
+    const out: ConvoyRequest[] = [];
+    res.forEach((r, i) => {
+      if (r.status !== "success") return;
+      const to = byAddr.get(String(r.result).toLowerCase());
+      if (to && to !== raw[i].handle) out.push({ from: raw[i].handle, to });
+    });
+    return out;
+  });
+}
+
+/** Requests naming this handle (someone is waiting for them to name back). */
+export async function getIncoming(handle: string): Promise<string[]> {
+  try {
+    return (await getConvoyRequests()).filter((r) => r.to === handle).map((r) => r.from);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Hazard drills (v2): current round, or null while the contract does not have them. Detected from the ABI, so v1
+ * makes no extra RPC call.
+ */
+export async function getDrillRound(): Promise<number | null> {
+  if (!IS_LIVE || !hasFn("drillRound")) return null;
+  try {
+    return await cached("drillRound", 60_000, async () =>
+      Number(await client.readContract({ address: addr, abi: lplateAbi as never, functionName: "drillRound" as never })),
+    );
+  } catch {
+    return null;
+  }
 }
 
 export async function getDriver(handle: string): Promise<Driver | null> {
