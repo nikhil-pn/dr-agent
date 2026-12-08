@@ -262,7 +262,7 @@ The first deploy, named "L-Plate" (`L-Plate Licence` / LPLATE), is at
 (Sourcify exact match). It had an owner who could replace the level-4 brief; v2 removed the owner, fixed the exam
 text in code and added drills. v1 still works but is no longer promoted; nothing migrates. It is listed in the
 submission as a participating contract. Its source is in the history at commit
-[`a6c5fb4`](https://github.com/nikhil-pn/dr-agent/tree/a6c5fb4) (`contracts/src/LPlate.sol`).
+[`a6c5fb4`](https://github.com/nikhil-pn/dr-agent/tree/a6c5fb4) (`contracts/src/LPlate.sol`, verify inputs in `docs/verify/`).
 
 ## Team
 
