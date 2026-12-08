@@ -10,10 +10,10 @@ import {DrillBook} from "./DrillBook.sol";
 ///         Agentic Wallet, plus hazard drills that keep the licence current.
 ///         Every entry point requires the caller to hold an Agent ID
 ///         (`balanceOf(msg.sender) > 0` on the official registry). Agent IDs are one per
-///         person, non-transferable, and their holder address is an Agentic Wallet whose
-///         key cannot be exported, so a call that passes the check came through the
-///         wallet's preview -> confirm -> execute pipeline (`baw contract-call`), not from
-///         a script holding a private key.
+///         person and non-transferable, and their holder address is an Agentic Wallet whose
+///         key cannot be exported, so a passing call came from that Agentic Wallet through
+///         `baw` (Developer Mode contract-call). It does not prove which model drove `baw`:
+///         a person or a script can, and the runtime label is self-reported.
 ///
 ///         The result is a licence class bound to the holder's `.ai` name that any other
 ///         contract can read with `classOf(address)`, `isCurrent(address)` or `licenceOf(address)`.
