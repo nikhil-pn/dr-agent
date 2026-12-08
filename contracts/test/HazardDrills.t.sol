@@ -521,7 +521,7 @@ contract HazardDrillsTest is Base {
 
     // ================================================================ card
 
-    function test_art_datesAndTables() public {
+    function test_art_datesAndTables() public view {
         LicenceArt art = plate.ART();
         assertEq(art.date(0), "1970-01-01");
         assertEq(art.date(951_782_400), "2000-02-29");
