@@ -1,4 +1,4 @@
-import brand from "./brand.json";
+import { BRAND as brand } from "./brand";
 
 export const BRAND = brand;
 export const CONTRACT = (process.env.NEXT_PUBLIC_LPLATE_ADDRESS || "").trim() as `0x${string}` | "";
