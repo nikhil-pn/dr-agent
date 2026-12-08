@@ -525,8 +525,18 @@ contract LPlateTest is Base {
         plate.seekConvoy(true);
         vm.prank(bob);
         plate.seekConvoy(true);
-        _toConvoy(alice, bob);
+        // leaving the list is logged, also when the contract removes a driver on their first convoy
+        string memory ha = plate.driverOf(alice).handle;
+        vm.prank(alice);
+        plate.convoy("bob");
+        vm.expectEmit(true, false, false, true, address(plate));
+        emit LPlate.SeekingConvoy(alice, false);
+        vm.expectEmit(true, false, false, true, address(plate));
+        emit LPlate.SeekingConvoy(bob, false);
+        vm.prank(bob);
+        plate.convoy(ha);
         assertEq(plate.seekerCount(), 0);
+        assertFalse(plate.isSeeking(alice));
         // an escort who already passed can stay listed to help others
         vm.prank(alice);
         plate.seekConvoy(true);

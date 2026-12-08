@@ -319,11 +319,10 @@ contract LPlate {
             if (_seekerPos[msg.sender] != 0) return;
             _seekers.push(msg.sender);
             _seekerPos[msg.sender] = _seekers.length;
+            emit SeekingConvoy(msg.sender, true);
         } else {
-            if (_seekerPos[msg.sender] == 0) return;
             _unseek(msg.sender);
         }
-        emit SeekingConvoy(msg.sender, seeking);
     }
 
     // ================================================================== reads for other dApps
@@ -608,6 +607,7 @@ contract LPlate {
         _seekerPos[last] = pos;
         _seekers.pop();
         delete _seekerPos[a];
+        emit SeekingConvoy(a, false);
     }
 
     function _recover(bytes32 digest, bytes calldata sig) private pure returns (address) {
