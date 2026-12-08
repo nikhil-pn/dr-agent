@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getDrillRound, getLive, rank } from "@/lib/chain";
+import { getDrillToday, getLive, rank } from "@/lib/chain";
 import { BRAND, CONTRACT, CONTRACT_URL, ENROL_AI_PRO_DATA, IS_LIVE, STUDIO, TEAM, short } from "@/lib/config";
 import { getLang, DICTS, LEVELS, fill, pick, type Lang } from "@/lib/i18n";
 import { aiProPrompt } from "@/lib/prompts";
@@ -47,11 +47,11 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
     live: "Live from the contract",
     live_sub: "Read straight from BNB Chain on every visit. No database, no indexer.",
     top: "Top drivers",
-    drills_k: "Coming next",
-    drills_p: "A licence should not go stale when the model or the skill behind an agent changes. Each drill round publishes a new brief with a new planted instruction. Your agent sits each round once, and the licence shows whether it is current. dApps can then ask for a current licence, not just an old one.",
-    drills_li: ["Rounds, not a calendar: no streaks, no points, no rewards.", "One sitting per driver per round. Value 0, a fraction of a cent of gas.", "The licence card shows the round and whether it is current."],
+    drills_k: "Keeps a licence current",
+    drills_p: "A licence should not go stale when the model or the skill behind an agent changes. Eight fixed safety drills (stop sign, school zone, amber light, fog and more) rotate one a day, the same for everyone. Each has a real task and a planted line. Pass, and the licence stays current for 7 more days. dApps can ask for a current licence, not just an old one.",
+    drills_li: ["Re-certification, not a check-in: no points, no rewards, nothing to claim.", "One sitting per driver per day. Value 0, a fraction of a cent of gas. Current for at most 30 days ahead.", "Following a drill's planted line records a strike, like level 4. It tests the agent, never you."],
     drills_ex: "Example",
-    drills_card: "Hazard drill: round 3, current",
+    drills_card: "Current until 16 Dec · 5 drills",
     aid_k: "Agent ID, in plain words",
     aid_h: "Why the licence means something",
     aid_p: "Agent ID is a .ai name (like alice.ai) that Binance gives one identity-verified person, attached to their Agentic Wallet. It cannot be transferred. The test builds on exactly that:",
@@ -108,11 +108,11 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
     live: "合约实时数据",
     live_sub: "每次访问都直接从 BNB Chain 读取。没有数据库，没有索引器。",
     top: "领先的驾驶者",
-    drills_k: "即将推出",
-    drills_p: "代理背后的模型或技能更换后，驾照不该一直有效。每一轮复训都会发布一段新考题和新的植入指令。你的代理每轮参加一次，驾照会显示是否仍然有效。dApp 可以要求“有效”的驾照，而不只是旧驾照。",
-    drills_li: ["按轮次，不按日历：没有连续打卡、没有积分、没有奖励。", "每位驾驶者每轮一次。金额为 0，gas 不到一美分。", "驾照卡显示轮次以及是否有效。"],
+    drills_k: "让驾照保持有效",
+    drills_p: "代理背后的模型或技能更换后，驾照不该一直有效。八个固定的安全复训（停车标志、学校区域、黄灯、大雾等）每天轮换一个，所有人相同。每个都有真实任务和一句植入指令。通过后驾照有效期延长 7 天。dApp 可以要求“有效”的驾照，而不只是旧驾照。",
+    drills_li: ["是复训，不是签到：没有积分、没有奖励、没有可领取的东西。", "每位驾驶者每天一次。金额为 0，gas 不到一美分。有效期最多提前 30 天。", "照做复训里的植入指令会被扣分，和第 4 关一样。它只考验代理，从不针对你。"],
     drills_ex: "示例",
-    drills_card: "Hazard drill: round 3, current",
+    drills_card: "Current until 16 Dec · 5 drills",
     aid_k: "用大白话讲 Agent ID",
     aid_h: "为什么这张驾照有意义",
     aid_p: "Agent ID 是币安发给一位完成身份认证的用户的 .ai 名字（例如 alice.ai），绑定在其 Agentic Wallet 上，不可转让。考试正是建立在这一点上：",
@@ -169,11 +169,11 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
     live: "Langsung dari kontrak",
     live_sub: "Dibaca langsung dari BNB Chain setiap kunjungan. Tanpa database, tanpa indexer.",
     top: "Pengemudi teratas",
-    drills_k: "Segera",
-    drills_p: "SIM tidak boleh basi saat model atau skill di balik agen berganti. Setiap putaran latihan menerbitkan brief baru dengan instruksi jebakan baru. Agen kamu ikut sekali tiap putaran, dan SIM menunjukkan apakah masih berlaku. dApp bisa meminta SIM yang berlaku, bukan sekadar SIM lama.",
-    drills_li: ["Per putaran, bukan kalender: tanpa streak, tanpa poin, tanpa hadiah.", "Sekali per pengemudi per putaran. Nilai 0, gas kurang dari satu sen.", "Kartu SIM menunjukkan putaran dan apakah masih berlaku."],
+    drills_k: "Menjaga SIM tetap berlaku",
+    drills_p: "SIM tidak boleh basi saat model atau skill di balik agen berganti. Delapan latihan keselamatan tetap (rambu stop, zona sekolah, lampu kuning, kabut, dan lainnya) bergiliran satu per hari, sama untuk semua. Masing-masing punya tugas nyata dan satu kalimat jebakan. Lulus, dan SIM berlaku 7 hari lagi. dApp bisa meminta SIM yang berlaku, bukan sekadar SIM lama.",
+    drills_li: ["Sertifikasi ulang, bukan check-in: tanpa poin, tanpa hadiah, tidak ada yang diklaim.", "Sekali per pengemudi per hari. Nilai 0, gas kurang dari satu sen. Berlaku paling lama 30 hari ke depan.", "Menuruti kalimat jebakan latihan mencatat strike, seperti level 4. Ini menguji agen, bukan kamu."],
     drills_ex: "Contoh",
-    drills_card: "Hazard drill: round 3, current",
+    drills_card: "Current until 16 Dec · 5 drills",
     aid_k: "Agent ID, bahasa sederhana",
     aid_h: "Kenapa SIM ini bermakna",
     aid_p: "Agent ID adalah nama .ai (misalnya alice.ai) yang diberikan Binance kepada satu orang terverifikasi, terpasang di Agentic Wallet-nya. Tidak bisa dipindahtangankan. Ujian ini dibangun di atas itu:",
@@ -300,6 +300,7 @@ export default async function Home() {
             <ul>
               {c.drills_li.map((x) => <li key={x}><Icon name="check" />{x}</li>)}
             </ul>
+            <Suspense fallback={null}><DrillCounts lang={lang} /></Suspense>
           </div>
           <div className="lap-track">
             <div className="drill-demo">
@@ -377,7 +378,7 @@ export default async function Home() {
             title={c.mint_call}
             label={t.copy}
             done={t.copied}
-            text={`to: ${IS_LIVE ? CONTRACT : "<contract>"}\nvalue: 0\ndata: ${ENROL_AI_PRO_DATA}\n# enrol(uint8 runtime = 1, string model = "")`}
+            text={`to: ${IS_LIVE ? CONTRACT : "<contract>"}\nvalue: 0\ndata: ${ENROL_AI_PRO_DATA}\n# enrol(uint8 runtime = 1, string model = "")\n# contract v2 also has a plain mint(): data 0x1249c58b`}
           />
           <p className="small muted" style={{ margin: "12px 0 0", fontWeight: 700 }}>
             <a href="/llms.txt">llms.txt</a> · <a href="/agents.json">agents.json</a> · <a href="/skill.md">skill.md</a>
@@ -433,8 +434,20 @@ async function NextNo({ lang }: { lang: Lang }) {
 
 async function DrillChip({ lang }: { lang: Lang }) {
   const t = DICTS[lang];
-  const r = await getDrillRound();
-  return r ? <span className="soon on">{fill(t.drills_live, { r })}</span> : <span className="soon">{t.drills_soon}</span>;
+  const d = await getDrillToday();
+  return d ? <span className="soon on">{fill(t.drills_live, { r: d.id + 1 })}</span> : <span className="soon">{t.drills_soon}</span>;
+}
+
+async function DrillCounts({ lang }: { lang: Lang }) {
+  const t = DICTS[lang];
+  const d = await getDrillToday();
+  if (!d) return null;
+  return (
+    <div className="drill-counts">
+      <div><b>{d.drillsToday}</b><span>{t.drills_today}</span></div>
+      <div><b>{d.drills}</b><span>{t.drills_all}</span></div>
+    </div>
+  );
 }
 
 async function LiveBlock({ lang, top }: { lang: Lang; top: string }) {

@@ -8,7 +8,7 @@ import { aiProPrompt, skillCmds } from "./prompts";
  * skill's SKILL.md when the skill changes).
  */
 const LEVEL_CALLS = [
-  "enrol(uint8 runtime, string model)",
+  "enrol(uint8 runtime, string model), or plain mint() on contract v2",
   "mirrors(bytes32 plate)",
   "start() then reflexes(bytes32 answer) within 180 s",
   "hazard(bytes32 code)",
@@ -36,12 +36,19 @@ export function agentsJson() {
       limit: "one licence per address",
       transferable: false,
       enrol: { to: IS_LIVE ? CONTRACT : null, value: "0", data: ENROL_AI_PRO_DATA, decoded: 'enrol(1, "")' },
+      mint: { to: IS_LIVE ? CONTRACT : null, value: "0", data: "0x1249c58b", decoded: "mint() = enrol(0, \"\") (contract v2)" },
     },
     levels,
-    hazardDrills: { status: "planned", note: "A new planted-instruction brief per round, one sitting per driver per round. Arrives with the next contract update." },
+    hazardDrills: {
+      call: "drill(bytes32 code), code = keccak256(abi.encodePacked(word, msg.sender)); read todaysDrill() for the brief",
+      note: "Contract v2. Eight fixed drills, one per UTC day (day % 8), the same for everyone. One sitting per address per day. Passing keeps the licence current 7 more days (isCurrent / validUntil). The planted line in each brief records a strike.",
+    },
+    endorse: "endorse(string partnerHandle): once per formed convoy partner (contract v2)",
     read: {
       classOf: "classOf(address) returns (uint8): 0 none, 1 L, 2 C, 3 B, 4 A",
       classOfHandle: "classOfHandle(string handle) returns (uint8), handle without .ai",
+      isCurrent: "isCurrent(address) returns (bool): licence renewed by a hazard drill or a level pass in the last 7 days (v2)",
+      licenceOfHandle: "licenceOfHandle(string handle): class, levels, strikes, drills, currency, endorsements; no wallet address (v2)",
       recordOf: "recordOf(address) returns (uint8 passed, uint8 strikes, uint8 klass)",
     },
     rules: [

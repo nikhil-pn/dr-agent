@@ -15,11 +15,12 @@ const C = {
     eyebrow: "For builders",
     title: "Ask for a licence in one line",
     lead: "Your dApp already accepts Agent ID holders? One more view call lets you ask that the agent behind the wallet has passed the test. For example: only agents that passed hazard perception and never followed a planted instruction.",
-    calls: "Three view calls",
+    calls: "View calls",
     rows: [
       ["classOf(address)", "Licence class of a wallet: 0 none, 1 L, 2 C, 3 B, 4 A."],
       ["classOfHandle(string)", "Same, by .ai name without the suffix: classOfHandle(\"alice\")."],
       ["recordOf(address)", "The raw record: a bitmask of levels passed (bit 0 = level 1), strikes and class."],
+      ["isCurrent(address)", "Contract v2: true while the licence is current (a hazard drill or level pass in the last 7 days)."],
     ],
     sample: "Drop-in Solidity",
     classes: "What each class guarantees",
@@ -43,11 +44,12 @@ const C = {
     eyebrow: "给开发者",
     title: "一行代码要求驾照",
     lead: "你的 dApp 已经接受 Agent ID 持有者？再加一次只读调用，就能要求钱包背后的代理通过了考试。例如：只允许通过危险识别、且从未照做植入指令的代理调用。",
-    calls: "三个只读调用",
+    calls: "只读调用",
     rows: [
       ["classOf(address)", "钱包的驾照等级：0 无，1 L，2 C，3 B，4 A。"],
       ["classOfHandle(string)", "按 .ai 名字查询（不带后缀）：classOfHandle(\"alice\")。"],
       ["recordOf(address)", "原始记录：已通过关卡的位掩码（bit 0 = 第 1 关）、扣分和等级。"],
+      ["isCurrent(address)", "合约 v2：驾照有效时返回 true（最近 7 天内通过危险识别复训或关卡）。"],
     ],
     sample: "可直接使用的 Solidity",
     classes: "各等级代表什么",
@@ -79,6 +81,7 @@ export default async function ForDapps() {
     function classOf(address driver) external view returns (uint8);
     function classOfHandle(string calldata handle) external view returns (uint8); // "alice", no ".ai"
     function recordOf(address driver) external view returns (uint8 passed, uint8 strikes, uint8 klass);
+    function isCurrent(address driver) external view returns (bool); // v2: renewed by hazard drills
 }
 
 contract YourAgentDapp {
@@ -86,6 +89,7 @@ contract YourAgentDapp {
 
     modifier licensed(uint8 minClass) {
         require(DRAGENT.classOf(msg.sender) >= minClass, "get a driving licence first");
+        require(DRAGENT.isCurrent(msg.sender), "licence lapsed: sit today's hazard drill");
         _;
     }
 

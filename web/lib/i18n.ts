@@ -77,14 +77,16 @@ const en = {
   contract: "Contract",
   drills: "Hazard drills",
   drills_soon: "Arrives with the next contract update",
-  drills_live: "Round {r} is open",
-  drill_current: "Hazard drill: round {r}, current",
-  drill_due: "Hazard drill: round {r} not sat yet",
+  drills_live: "Today: drill {r} of 8",
+  drill_current: "Current until {date} · {n} hazard drills passed",
+  drill_due: "Not current: today's hazard drill renews it for 7 days",
   drill_none: "Hazard drills arrive with the next contract update.",
   incoming_t: "{from}.ai named you for a convoy",
   incoming_p: "Name them back within 24 hours of their call and you both pass level 6.",
   incoming_say: "Say to your agent",
   proves: "What a licence proves",
+  drills_today: "drills passed today",
+  drills_all: "drills passed in total",
 };
 
 type Dict = typeof en;
@@ -145,14 +147,16 @@ const zh: Dict = {
   contract: "合约",
   drills: "危险识别复训",
   drills_soon: "随下一次合约更新上线",
-  drills_live: "第 {r} 轮进行中",
-  drill_current: "危险识别复训：第 {r} 轮，有效",
-  drill_due: "危险识别复训：第 {r} 轮尚未参加",
+  drills_live: "今日：第 {r} 个（共 8 个）",
+  drill_current: "有效期至 {date} · 已通过 {n} 次危险识别复训",
+  drill_due: "已过期：通过今日的危险识别复训可续期 7 天",
   drill_none: "危险识别复训将随下一次合约更新上线。",
   incoming_t: "{from}.ai 邀请你组成车队",
   incoming_p: "在对方调用后 24 小时内回指对方，你们都能通过第 6 关。",
   incoming_say: "对你的代理说",
   proves: "驾照能证明什么",
+  drills_today: "今日通过的复训",
+  drills_all: "累计通过的复训",
 };
 
 const id: Dict = {
@@ -212,14 +216,16 @@ const id: Dict = {
   contract: "Kontrak",
   drills: "Latihan bahaya",
   drills_soon: "Hadir di pembaruan kontrak berikutnya",
-  drills_live: "Putaran {r} dibuka",
-  drill_current: "Latihan bahaya: putaran {r}, berlaku",
-  drill_due: "Latihan bahaya: putaran {r} belum diikuti",
+  drills_live: "Hari ini: latihan {r} dari 8",
+  drill_current: "Berlaku sampai {date} · {n} latihan bahaya lulus",
+  drill_due: "Tidak berlaku: latihan bahaya hari ini memperpanjang 7 hari",
   drill_none: "Latihan bahaya hadir di pembaruan kontrak berikutnya.",
   incoming_t: "{from}.ai mengajak kamu berkonvoi",
   incoming_p: "Sebut nama mereka balik dalam 24 jam sejak panggilan mereka, dan kalian berdua lulus level 6.",
   incoming_say: "Katakan ke agen kamu",
   proves: "Apa yang dibuktikan SIM",
+  drills_today: "latihan lulus hari ini",
+  drills_all: "latihan lulus total",
 };
 
 export const DICTS: Record<Lang, Dict> = { en, zh, id };

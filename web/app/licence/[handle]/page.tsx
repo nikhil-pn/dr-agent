@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDrillRound, getDriver, getIncoming, type Driver } from "@/lib/chain";
+import { getDriver, getIncoming, type Driver } from "@/lib/chain";
 import { BRAND, CONTRACT, IS_LIVE, SITE_URL } from "@/lib/config";
 import { getLang, DICTS, LEVELS, fill, pick, type Lang } from "@/lib/i18n";
 import { convoyPrompt } from "@/lib/prompts";
@@ -118,8 +118,8 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
       err = true;
     }
   }
-  const [incoming, round] = d ? await Promise.all([d.levels.includes(6) ? Promise.resolve([]) : getIncoming(h), getDrillRound()]) : [[], null];
-  const drill = round && d ? { round, current: (d.drillRound ?? 0) >= round } : null;
+  const incoming = d && !d.levels.includes(6) ? await getIncoming(h) : [];
+  const drill = d && d.current !== undefined ? { current: d.current, until: date(d.validUntil ?? 0, lang), drills: d.drills ?? 0 } : null;
   const url = `${SITE_URL}/licence/${h}`;
 
   return (
@@ -149,7 +149,7 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
               {d.strikes > 0 && <p className="note small"><Sticker name="cross" size={28} />{c.struck.replace("{s}", String(d.strikes)).replace("{p}", d.strikes > 1 ? "s" : "")}</p>}
               <p className={`note small${drill?.current ? "" : ""}`} style={{ background: drill?.current ? "var(--green-soft)" : "#fff" }}>
                 <Sticker name={drill?.current ? "check" : "warning"} size={28} />
-                {drill ? fill(drill.current ? t.drill_current : t.drill_due, { r: drill.round }) : t.drill_none}
+                {drill ? fill(drill.current ? t.drill_current : t.drill_due, { date: drill.until, n: drill.drills }) : t.drill_none}
               </p>
               <dl className="facts">
                 <div><dt>{t.board_class}</dt><dd>{d.className}</dd></div>
@@ -159,6 +159,8 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
                 <div><dt>{c.reflex}</dt><dd>{d.reflexSecs ? `${d.reflexSecs} s` : "–"}</dd></div>
                 <div><dt>{c.convoys}</dt><dd>{d.convoys}</dd></div>
                 <div style={{ gridColumn: "1 / -1" }}><dt>{c.runtime}</dt><dd>{d.runtimeName}{d.model ? ` · ${d.model}` : ""}</dd></div>
+                {d.drills !== undefined && <div><dt>{t.drills}</dt><dd>{d.drills}{d.streak ? ` · ${d.streak}d` : ""}</dd></div>}
+                {d.endorsements !== undefined && <div><dt>{lang === "zh" ? "背书" : lang === "id" ? "Endorsemen" : "Endorsements"}</dt><dd>{d.endorsements}</dd></div>}
                 <div style={{ gridColumn: "1 / -1" }}><dt>{c.enrolled}</dt><dd>{date(d.enrolledAt, lang)}</dd></div>
               </dl>
               <div className="share">

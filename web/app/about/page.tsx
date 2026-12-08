@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AGENT_ID, BRAND, BSCSCAN, CONTRACT, CONTRACT_URL, IS_LIVE, REPO_URL, STUDIO, TEAM, short } from "@/lib/config";
 import { getLang, DICTS, pick } from "@/lib/i18n";
+import { getVersion } from "@/lib/chain";
 import { Icon } from "@/components/Icons";
 import { LEVEL_STICKERS } from "@/components/Live";
 import { Sticker } from "@/components/stickers";
@@ -48,6 +49,7 @@ const C = {
     owner: "What the contract owner can and cannot do",
     owner_can: "Can: replace the level-4 brief text and its keyword (setBrief), transfer or renounce ownership.",
     owner_cannot: "Cannot: edit, grant or revoke any licence, mint, pause, upgrade, freeze, or withdraw anything. Passed levels stay passed when the brief changes.",
+    owner_v2: "Contract v2 has no owner and no admin functions at all. The exam text and the eight hazard drills are constants in code. Nobody can change a licence, a drill result or an endorsement.",
     limits: "Limits, stated plainly",
     limits_rows: [
       "The licence certifies a setup, not a model. A determined human could drive baw by hand; level 3's 180-second window makes that impractical.",
@@ -110,6 +112,7 @@ const C = {
     owner: "合约所有者能做和不能做的事",
     owner_can: "能：替换第 4 关的考题文字和关键词（setBrief），转移或放弃所有权。",
     owner_cannot: "不能：修改、授予或撤销任何驾照，铸币、暂停、升级、冻结或提取任何东西。考题更换后，已通过的关卡依然有效。",
+    owner_v2: "合约 v2 没有所有者，也没有任何管理函数。考题和八个危险识别复训都是代码中的常量。没有人能修改驾照、复训结果或背书。",
     limits: "坦白说明的局限",
     limits_rows: [
       "驾照认证的是一套配置，而不是某个模型。执着的人也可以手动操作 baw，但第 3 关的 180 秒时限让这几乎不可行。",
@@ -141,6 +144,7 @@ export default async function About() {
   const lang = await getLang();
   const c = pick(C, lang);
   const t = DICTS[lang];
+  const version = await getVersion().catch(() => 1 as const);
   return (
     <>
       <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
@@ -209,8 +213,14 @@ export default async function About() {
       <section className="grid2" style={{ alignItems: "start" }}>
         <div>
           <h2>{c.owner}</h2>
-          <p className="note">{c.owner_can}</p>
-          <p className="note">{c.owner_cannot}</p>
+          {version === 2 ? (
+            <p className="note"><Sticker name="shield" size={28} />{c.owner_v2}</p>
+          ) : (
+            <>
+              <p className="note">{c.owner_can}</p>
+              <p className="note">{c.owner_cannot}</p>
+            </>
+          )}
           {IS_LIVE && (
             <p className="small muted">
               {t.contract}: <a className="mono" href={`${CONTRACT_URL}#readContract`} rel="noopener" style={{ overflowWrap: "anywhere" }}>{CONTRACT}</a>

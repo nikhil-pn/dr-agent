@@ -616,3 +616,7 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
   .rail > * { flex: 0 0 84%; scroll-snap-align: start; }
   .levels.compact .proves { display: none; }
 }
+.drill-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; max-width: 420px; }
+.drill-counts div { padding: 10px 14px; border-radius: 14px; border: 2px solid #fff; background: rgb(255 255 255 / 8%); display: grid; gap: 2px; }
+.drill-counts b { font-family: var(--display); font-weight: 400; font-size: 32px; line-height: 1; color: var(--yellow); }
+.drill-counts span { font-size: 13px; font-weight: 750; color: #e9e2dc; }

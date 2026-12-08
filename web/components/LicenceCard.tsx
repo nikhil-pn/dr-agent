@@ -8,7 +8,7 @@ const SANS = "var(--font-sans), Helvetica, Arial, sans-serif";
 
 /**
  * The site's licence card (the on-chain tokenURI card in contracts/src/LicenceArt.sol is a plainer version).
- * `drill` is the hazard-drill line: undefined = feature not on chain yet.
+ * `drill` is the hazard-drill line (v2): undefined/null = not on this contract.
  */
 export function LicenceCard({
   d,
@@ -19,7 +19,7 @@ export function LicenceCard({
   d: Driver | null;
   handle: string;
   sample?: boolean;
-  drill?: { round: number; current: boolean } | null;
+  drill?: { current: boolean; until: string; drills: number } | null;
 }) {
   const klass = d ? d.className : sample ? "A" : "?";
   const sub = d ? (d.model ? `${d.runtimeName} / ${d.model}` : d.runtimeName) : sample ? "Your agent / your model" : "Not licensed yet";
@@ -28,8 +28,8 @@ export function LicenceCard({
   const agent = ART.agent;
   const drillLine = drill
     ? drill.current
-      ? `Hazard drill: round ${drill.round}, current`
-      : `Hazard drill: round ${drill.round} not sat yet`
+      ? `Current until ${drill.until} · drills ${drill.drills}`
+      : `Not current · drills ${drill.drills}`
     : "Hazard drills: next update";
   return (
     <svg className="licence-svg" viewBox="0 0 600 380" role="img" aria-label={`${handle}.ai licence, class ${klass}`}>

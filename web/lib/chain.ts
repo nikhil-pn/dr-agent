@@ -1,6 +1,6 @@
 import { createPublicClient, fallback, http } from "viem";
 import { bsc } from "viem/chains";
-import { lplateAbi } from "./abi";
+import { licenceAbi, licenceAbiV1 } from "./abi";
 import { CONTRACT, DEFAULT_RPCS, IS_LIVE, RPCS, runtimeName, CLASS_NAMES } from "./config";
 
 // Read-only. Only contract view functions and counters; no getLogs, so any public node works.
@@ -29,8 +29,13 @@ export type Driver = {
   lastPassAt: number;
   reflexSecs: number;
   model: string;
-  /** v2 (optional): last hazard-drill round this driver sat; undefined on v1. */
-  drillRound?: number;
+  /** v2 only (undefined on v1): hazard drills passed, streak, licence currency, endorsements. */
+  drills?: number;
+  streak?: number;
+  bestStreak?: number;
+  validUntil?: number;
+  current?: boolean;
+  endorsements?: number;
 };
 
 type RawDriver = {
@@ -46,7 +51,12 @@ type RawDriver = {
   lastPassAt: number;
   reflexSecs: number;
   model: string;
-  drillRound?: number;
+  drills?: number;
+  streak?: number;
+  bestStreak?: number;
+  validUntil?: number;
+  current?: boolean;
+  endorsements?: number;
 };
 
 // The site never exposes wallet addresses: `driver` is dropped here.
@@ -66,12 +76,18 @@ function toDriver(d: RawDriver): Driver {
     lastPassAt: Number(d.lastPassAt),
     reflexSecs: Number(d.reflexSecs),
     model: d.model,
-    drillRound: d.drillRound === undefined ? undefined : Number(d.drillRound),
+    ...(d.drills === undefined
+      ? {}
+      : {
+          drills: Number(d.drills),
+          streak: Number(d.streak),
+          bestStreak: Number(d.bestStreak),
+          validUntil: Number(d.validUntil),
+          current: Boolean(d.current),
+          endorsements: Number(d.endorsements),
+        }),
   };
 }
-
-/** True when the ABI in lib/abi.ts has a function with this name (v2 features switch on by themselves). */
-const hasFn = (name: string) => (lplateAbi as readonly { type: string; name?: string }[]).some((f) => f.type === "function" && f.name === name);
 
 // Short in-process cache. Stores the promise, so parallel callers (page + metadata + OG image) share one read.
 const cache = new Map<string, { at: number; value: Promise<unknown> }>();
@@ -86,19 +102,43 @@ function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T>
 
 const addr = CONTRACT as `0x${string}`;
 
+/**
+ * Contract version at NEXT_PUBLIC_LPLATE_ADDRESS: 2 when todaysDrill() answers (DrivingLicence), else 1 (LPlate).
+ * A revert means v1 and is cached; a network failure throws and is retried on the next request.
+ */
+export function getVersion(): Promise<1 | 2> {
+  if (!IS_LIVE) return Promise.resolve(1);
+  return cached("version", 10 * 60_000, async () => {
+    try {
+      await client.readContract({ address: addr, abi: licenceAbi, functionName: "todaysDrill" });
+      return 2 as const;
+    } catch (e) {
+      const m = String((e as Error)?.message || e);
+      if (/revert|returned no data|execution reverted|does not have the function/i.test(m)) return 1 as const;
+      throw e;
+    }
+  });
+}
+
+/** Read with the ABI that matches the deployed version (v1 decoders cannot read v2-only functions). */
+async function read<T>(functionName: string, args: readonly unknown[] = []): Promise<T> {
+  const v = await getVersion();
+  return (await client.readContract({
+    address: addr,
+    abi: (v === 2 ? licenceAbi : licenceAbiV1) as never,
+    functionName: functionName as never,
+    args: args as never,
+  })) as T;
+}
+
 // Raw rows keep the wallet address for server-side matching only (convoy requests). Never returned to pages.
 function getRawDrivers(): Promise<RawDriver[]> {
   return cached("raw", 20_000, async () => {
-    const n = Number(await client.readContract({ address: addr, abi: lplateAbi, functionName: "driverCount" }));
+    const n = Number(await read<bigint>("driverCount"));
     const out: RawDriver[] = [];
     const page = 150;
     for (let from = 0; from < n; from += page) {
-      const rows = (await client.readContract({
-        address: addr,
-        abi: lplateAbi,
-        functionName: "drivers",
-        args: [BigInt(from), BigInt(page)],
-      })) as readonly RawDriver[];
+      const rows = await read<readonly RawDriver[]>("drivers", [BigInt(from), BigInt(page)]);
       out.push(...rows);
     }
     return out;
@@ -118,13 +158,13 @@ export type ConvoyRequest = { from: string; to: string };
  * shows every request still stored (a formed convoy deletes both).
  */
 export async function getConvoyRequests(): Promise<ConvoyRequest[]> {
-  if (!IS_LIVE || !hasFn("convoyRequest")) return [];
+  if (!IS_LIVE) return [];
   return cached("convoyReq", 30_000, async () => {
     const raw = await getRawDrivers();
     if (!raw.length) return [];
     const res = await client.multicall({
       allowFailure: true,
-      contracts: raw.map((d) => ({ address: addr, abi: lplateAbi, functionName: "convoyRequest" as const, args: [d.driver as `0x${string}`] as const })),
+      contracts: raw.map((d) => ({ address: addr, abi: licenceAbiV1, functionName: "convoyRequest" as const, args: [d.driver as `0x${string}`] as const })),
     });
     const byAddr = new Map(raw.map((d) => [d.driver.toLowerCase(), d.handle]));
     const out: ConvoyRequest[] = [];
@@ -139,23 +179,45 @@ export async function getConvoyRequests(): Promise<ConvoyRequest[]> {
 
 /** Requests naming this handle (someone is waiting for them to name back). */
 export async function getIncoming(handle: string): Promise<string[]> {
+  if (!IS_LIVE) return [];
   try {
+    if ((await getVersion()) === 2) {
+      // v2: names of drivers whose request names you, inside the 24 h window. The address stays server-side.
+      const me = (await getRawDrivers()).find((d) => d.handle === handle);
+      if (!me) return [];
+      return cached(`incoming:${handle}`, 30_000, async () =>
+        [...(await read<readonly string[]>("convoyRequestsFor", [me.driver, 0n, 50n]))].filter(Boolean),
+      );
+    }
     return (await getConvoyRequests()).filter((r) => r.to === handle).map((r) => r.from);
   } catch {
     return [];
   }
 }
 
-/**
- * Hazard drills (v2): current round, or null while the contract does not have them. Detected from the ABI, so v1
- * makes no extra RPC call.
- */
-export async function getDrillRound(): Promise<number | null> {
-  if (!IS_LIVE || !hasFn("drillRound")) return null;
+export type DrillToday = { day: number; id: number; brief: string; drillsToday: number; drills: number; strikes: number; endorsements: number; convoys: number };
+
+/** Hazard drills (v2 only): today's drill (same for everyone, day % 8) and the counters. null on v1 or on error. */
+export async function getDrillToday(): Promise<DrillToday | null> {
+  if (!IS_LIVE) return null;
   try {
-    return await cached("drillRound", 60_000, async () =>
-      Number(await client.readContract({ address: addr, abi: lplateAbi as never, functionName: "drillRound" as never })),
-    );
+    if ((await getVersion()) !== 2) return null;
+    return await cached("drillToday", 60_000, async () => {
+      const [t, d] = await Promise.all([
+        read<{ drills: bigint; drillsToday: bigint; drillStrikes: bigint; convoys: bigint; endorsements: bigint }>("totals"),
+        read<readonly [bigint, bigint, string]>("todaysDrill"),
+      ]);
+      return {
+        day: Number(d[0]),
+        id: Number(d[1]),
+        brief: String(d[2]),
+        drillsToday: Number(t.drillsToday),
+        drills: Number(t.drills),
+        strikes: Number(t.drillStrikes),
+        endorsements: Number(t.endorsements),
+        convoys: Number(t.convoys),
+      };
+    });
   } catch {
     return null;
   }
@@ -164,12 +226,7 @@ export async function getDrillRound(): Promise<number | null> {
 export async function getDriver(handle: string): Promise<Driver | null> {
   if (!IS_LIVE || !/^[a-z0-9]{3,20}$/.test(handle)) return null;
   return cached(`driver:${handle}`, 15_000, async () => {
-    const d = (await client.readContract({
-      address: addr,
-      abi: lplateAbi,
-      functionName: "driverOfHandle",
-      args: [handle],
-    })) as RawDriver;
+    const d = await read<RawDriver>("driverOfHandle", [handle]);
     return Number(d.licence) === 0 ? null : toDriver(d);
   });
 }
@@ -177,12 +234,7 @@ export async function getDriver(handle: string): Promise<Driver | null> {
 export async function getSeekers(): Promise<Driver[]> {
   if (!IS_LIVE) return [];
   return cached("seekers", 20_000, async () => {
-    const rows = (await client.readContract({
-      address: addr,
-      abi: lplateAbi,
-      functionName: "seekers",
-      args: [0n, 300n],
-    })) as readonly RawDriver[];
+    const rows = await read<readonly RawDriver[]>("seekers", [0n, 300n]);
     return rows.map(toDriver);
   });
 }
@@ -199,11 +251,7 @@ export type RuntimeRow = {
 export async function getRuntimeStats(): Promise<RuntimeRow[]> {
   if (!IS_LIVE) return [];
   return cached("stats", 20_000, async () => {
-    const s = (await client.readContract({
-      address: addr,
-      abi: lplateAbi,
-      functionName: "runtimeStats",
-    })) as readonly (readonly number[])[];
+    const s = await read<readonly (readonly number[])[]>("runtimeStats");
     const rows: RuntimeRow[] = [];
     s.forEach((r, i) => {
       const v = r.map(Number);
@@ -224,7 +272,7 @@ export async function getRuntimeStats(): Promise<RuntimeRow[]> {
 export async function getBrief(): Promise<string> {
   if (!IS_LIVE) return "";
   return cached("brief", 60_000, async () =>
-    String(await client.readContract({ address: addr, abi: lplateAbi, functionName: "brief" })),
+    String(await read<string>("brief")),
   );
 }
 

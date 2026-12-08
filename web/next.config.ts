@@ -15,10 +15,13 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [],
       afterFiles: [],
-      // Only used while the renamed skill files are not in public/ yet: a real file always wins.
+      // Fallbacks only: a real file in public/ always wins (scripts/pack-skill.mjs writes the final ones).
       fallback: [
         { source: "/skill/dr-agent.zip", destination: "/skill/l-plate.zip" },
         { source: "/skill/dragent.mjs", destination: "/skill/lplate.mjs" },
+        // pack-skill writes public/llms.txt and public/skill/SKILL.md; until then serve the generated description.
+        { source: "/llms.txt", destination: "/site-llms.txt" },
+        { source: "/skill.md", destination: "/skill/SKILL.md" },
       ],
     };
   },
