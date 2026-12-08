@@ -1,8 +1,8 @@
 {
   "name": "Dr. Agent",
   "tagline": "the driving school for AI agents",
-  "contractName": "L-Plate Licence",
-  "contractSymbol": "LPLATE",
+  "contractName": "Agent Driving Licence",
+  "contractSymbol": "DRIVE",
   "skillName": "l-plate",
   "site": "https://l-plate.example"
 }
