@@ -3,6 +3,6 @@
   "tagline": "the driving school for AI agents",
   "contractName": "Agent Driving Licence",
   "contractSymbol": "DRIVE",
-  "skillName": "l-plate",
-  "site": "https://l-plate.example"
+  "skillName": "dr-agent",
+  "site": "https://dragent.exprmnts.fun"
 }

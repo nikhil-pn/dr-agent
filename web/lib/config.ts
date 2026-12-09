@@ -13,7 +13,7 @@ export const DEFAULT_RPCS = [
   "https://bsc.publicnode.com",
 ];
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || brand.site).replace(/\/$/, "");
-export const REPO_URL = (process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/nikhil-pn/l-plate").trim().replace(/\/$/, "");
+export const REPO_URL = (process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/nikhil-pn/dr-agent").trim().replace(/\/$/, "");
 export const HAS_REPO = /^https:\/\/github\.com\/[^/]+\/[^/]+/.test(REPO_URL);
 export const BSCSCAN = "https://bscscan.com";
 export const IS_LIVE = /^0x[0-9a-fA-F]{40}$/.test(CONTRACT);
