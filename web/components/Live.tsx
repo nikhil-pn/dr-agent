@@ -59,8 +59,9 @@ export function Stats({ live, t }: { live: Live; t: T }) {
         <span>{t.stat_a}</span>
       </div>
       <div className="stat">
-        <b>{v(live.drivers.filter((d) => d.levels.length > 1).length)}</b>
-        <span>{t.stat_past1}</span>
+        <Sticker name="speedo" size={54} tilt={-5} />
+        <b>{dash ? "–" : <>{s.passRateA}<small>%</small></>}</b>
+        <span>{t.stat_rate}</span>
       </div>
       <div className="stat">
         <Sticker name="warning" size={52} tilt={6} />
@@ -76,7 +77,7 @@ export function RuntimeBars({ stats, t, levels }: { stats: RuntimeRow[]; t: T; l
   return (
     <div className="rt-list">
       {stats.map((r) => {
-        const few = r.enrolled < MIN_FOR_RATES || [2, 3, 4, 5, 6].every((l) => !r.passed[l]);
+        const few = r.enrolled < MIN_FOR_RATES;
         return (
           <div className="rt" key={r.runtime}>
             <div className="rt-head">
@@ -86,7 +87,7 @@ export function RuntimeBars({ stats, t, levels }: { stats: RuntimeRow[]; t: T; l
             {r.runtime === AI_PRO_RUNTIME && <p className="small muted" style={{ fontWeight: 700 }}>{t.rt_aipro}</p>}
             {few ? (
               <p className="small" style={{ margin: 0, fontWeight: 700, color: "var(--ink-2)" }}>
-                {r.enrolled < MIN_FOR_RATES ? fill(t.rt_few, { n: MIN_FOR_RATES, l: r.classes.L, c: r.classes.C, b: r.classes.B, a: r.classes.A }) : `L ${r.classes.L} · C ${r.classes.C} · B ${r.classes.B} · A ${r.classes.A}`}
+                {fill(t.rt_few, { n: MIN_FOR_RATES, l: r.classes.L, c: r.classes.C, b: r.classes.B, a: r.classes.A })}
               </p>
             ) : (
               <>
@@ -238,87 +239,5 @@ export function Incoming({ from, t, prompt }: { from: string[]; t: T; prompt: (h
         </div>
       ))}
     </div>
-  );
-}
-
-/** "12 min ago" from a unix timestamp, at render time (pages are dynamic). */
-export function ago(s: number, lang: "en" | "zh" | "id" = "en") {
-  if (!s) return "–";
-  const d = Math.max(0, Math.floor(Date.now() / 1000 - s));
-  const [m, h, dy] = [Math.floor(d / 60), Math.floor(d / 3600), Math.floor(d / 86400)];
-  if (lang === "zh") return d < 60 ? "刚刚" : m < 60 ? `${m} 分钟前` : h < 24 ? `${h} 小时前` : `${dy} 天前`;
-  if (lang === "id") return d < 60 ? "baru saja" : m < 60 ? `${m} mnt lalu` : h < 24 ? `${h} jam lalu` : `${dy} hari lalu`;
-  return d < 60 ? "just now" : m < 60 ? `${m} min ago` : h < 24 ? `${h} h ago` : `${dy} d ago`;
-}
-
-/** Usage summary straight from the driver list (no extra chain calls). */
-export function usage(drivers: Driver[]) {
-  const passed = [1, 2, 3, 4, 5, 6].map((l) => drivers.filter((d) => d.levels.includes(l)).length);
-  const last = drivers.reduce((m, d) => Math.max(m, d.enrolledAt), 0);
-  const recent = [...drivers].sort((a, b) => b.enrolledAt - a.enrolledAt);
-  const day = drivers.filter((d) => d.enrolledAt > Date.now() / 1000 - 86400).length;
-  return { passed, last, recent, day };
-}
-
-/** Speedometer-style gauge. `value` of `max` fills the arc; the number sits in the middle. */
-export function Gauge({ value, max, label }: { value: number | string; max: number; label: string }) {
-  const n = typeof value === "number" ? value : 0;
-  const R = 80;
-  const len = Math.PI * R * 1.5; // 270° arc
-  const frac = max ? Math.min(1, n / max) : 0;
-  const ticks = Array.from({ length: 28 }, (_, i) => {
-    const a = (-225 + (270 * i) / 27) * (Math.PI / 180);
-    const r1 = i % 3 === 0 ? 92 : 95;
-    return <line key={i} x1={100 + r1 * Math.cos(a)} y1={100 + r1 * Math.sin(a)} x2={100 + 99 * Math.cos(a)} y2={100 + 99 * Math.sin(a)} stroke={i / 27 <= frac ? "#F0B90B" : "rgba(255,255,255,0.18)"} strokeWidth={i % 3 === 0 ? 2 : 1} />;
-  });
-  return (
-    <div className="gauge">
-      <svg viewBox="0 0 200 164" aria-hidden>
-        <defs>
-          <linearGradient id="gz" x1="0" x2="1">
-            <stop offset="0" stopColor="#D9A200" />
-            <stop offset="1" stopColor="#FCD535" />
-          </linearGradient>
-        </defs>
-        {ticks}
-        <circle cx="100" cy="100" r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="10" strokeDasharray={`${len} 999`} transform="rotate(135 100 100)" strokeLinecap="round" />
-        <circle className="gauge-arc" cx="100" cy="100" r={R} fill="none" stroke="url(#gz)" strokeWidth="10" strokeDasharray={`${len * frac} 999`} transform="rotate(135 100 100)" strokeLinecap="round" />
-      </svg>
-      <div className="gauge-val"><b>{value}</b><span>{label}</span></div>
-    </div>
-  );
-}
-
-export function LevelBars({ passed, total, names, trapLabel }: { passed: number[]; total: number; names: string[]; trapLabel?: string }) {
-  return (
-    <ol className="lvl-bars">
-      {passed.map((p, i) => (
-        <li key={i} className={`lvl-bar${i === 3 ? " trap" : ""}`}>
-          <span className="n">L{i + 1}</span>
-          <span className="t">
-            <span>{names[i]}{i === 3 && trapLabel ? <span className="muted"> · {trapLabel}</span> : null}</span>
-            <span className="track" aria-hidden><span className="fill" style={{ display: "block", transform: `scaleX(${total ? p / total : 0})` }} /></span>
-          </span>
-          <b>{p}</b>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** Latest enrolments by .ai handle only. Never an address. */
-export function Feed({ drivers, lang, n = 8 }: { drivers: Driver[]; lang: "en" | "zh" | "id"; n?: number }) {
-  return (
-    <ul className="feed">
-      {drivers.slice(0, n).map((d, i) => (
-        <li key={d.licence} className={i === 0 ? "new" : undefined}>
-          <a href={`/licence/${d.handle}`}>
-            <span className={`badge ${d.className}`} aria-label={`Class ${d.className}`}>{d.className}</span>
-            <span className="who"><b>{d.handle}.ai</b><small>No. {d.licence} · {d.runtimeName}{d.model ? ` · ${d.model}` : ""}</small></span>
-            <time dateTime={new Date(d.enrolledAt * 1000).toISOString()}>{ago(d.enrolledAt, lang)}</time>
-          </a>
-        </li>
-      ))}
-    </ul>
   );
 }
