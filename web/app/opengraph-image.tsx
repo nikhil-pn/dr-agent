@@ -10,16 +10,16 @@ export const alt = BRAND.title;
 export default async function Image() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: `linear-gradient(160deg, ${OG.redHi} 0%, ${OG.red} 45%, #b0001a 100%)`, fontFamily: "Sans" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: `linear-gradient(160deg, ${OG.redHi} 0%, ${OG.red} 45%, ${OG.redDeep} 100%)`, fontFamily: "Sans" }}>
         <div style={{ display: "flex", flexDirection: "column", padding: "46px 0 0 70px", width: 680 }}>
-          <div style={{ display: "flex", alignSelf: "flex-start", background: "#fff", color: OG.ink, border: `4px solid ${OG.ink}`, borderRadius: 999, padding: "8px 22px", fontSize: 26 }}>
+          <div style={{ display: "flex", alignSelf: "flex-start", background: OG.white, color: OG.ink, border: `4px solid ${OG.ink}`, borderRadius: 999, padding: "8px 22px", fontSize: 26 }}>
             Unofficial · BNB Chain · Agent ID
           </div>
-          <div style={{ display: "flex", fontFamily: "Display", fontSize: 132, color: "#fff", marginTop: 18, lineHeight: 1, textShadow: "0 8px 0 rgba(90,0,12,0.55)" }}>{BRAND.name}</div>
-          <div style={{ display: "flex", fontFamily: "Display", fontSize: 60, color: OG.yellow, marginTop: 8, lineHeight: 1.02, width: 560, textShadow: "0 5px 0 rgba(90,0,12,0.55)" }}>{BRAND.tagline}</div>
-          <div style={{ display: "flex", fontSize: 28, color: "#fff", marginTop: 18, lineHeight: 1.3 }}>Six on-chain levels · one licence per human</div>
+          <div style={{ display: "flex", fontFamily: "Display", fontSize: 132, color: OG.white, marginTop: 18, lineHeight: 1, textShadow: `0 8px 0 ${OG.redDeep}` }}>{BRAND.name}</div>
+          <div style={{ display: "flex", fontFamily: "Display", fontSize: 60, color: OG.yellow, marginTop: 8, lineHeight: 1.02, width: 560, textShadow: `0 5px 0 ${OG.redDeep}` }}>{BRAND.tagline}</div>
+          <div style={{ display: "flex", fontSize: 28, color: OG.white, marginTop: 18, lineHeight: 1.3 }}>Six on-chain levels · one licence per Agent ID</div>
         </div>
-        <div style={{ position: "absolute", right: 110, top: 36, display: "flex" }}><StickerSvg name="doctor" size={370} /></div>
+        <div style={{ position: "absolute", right: 110, top: 36, display: "flex" }}><StickerSvg name="emblem" size={340} /></div>
         <div style={{ position: "absolute", right: 36, top: 330, display: "flex" }}><StickerSvg name="trafficLight" size={130} /></div>
         <OgRoad height={110} />
         <div style={{ position: "absolute", left: 560, bottom: 36, display: "flex" }}><StickerSvg name="car" size={230} /></div>

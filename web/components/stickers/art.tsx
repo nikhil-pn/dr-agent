@@ -4,7 +4,7 @@ import { P } from "./palette";
 export const STICKER_NAMES = [
   "car", "doctor", "trafficLight", "cone", "wheel", "warning", "sign", "flag", "licence", "speedo", "seatbelt",
   "lplate", "trophy", "key", "mirror", "stopwatch", "pen", "convoy", "agent", "check", "cross", "shield", "calendar",
-  "star", "wallet", "phone", "toggle", "fuel", "clipboard",
+  "star", "wallet", "phone", "toggle", "fuel", "clipboard", "emblem",
 ] as const;
 export type StickerName = (typeof STICKER_NAMES)[number];
 export type Art = { w?: number; h?: number; node: ReactNode };
@@ -1015,6 +1015,38 @@ const clipboard: Art = {
   ),
 };
 
+/** The Dr. Agent emblem (logo + favicon): an examiner's face as the hub of a steering wheel, head mirror on top. */
+const emblem: Art = {
+  node: (
+    <>
+      {cut(<circle cx="50" cy="50" r="44" />)}
+      {/* rim */}
+      <circle cx="50" cy="50" r="44" fill={P.redDeep} />
+      <circle cx="50" cy="48" r="41" fill={P.red} />
+      <circle cx="50" cy="50" r="30" fill={P.cream} stroke={P.ink} strokeWidth="3.5" />
+      {gl("M 18 36 A 34 34 0 0 1 36 15", 5, 0.7)}
+      {/* spokes */}
+      <path d="M21 56 L33 54 M79 56 L67 54 M50 80 L50 71" stroke={P.ink} strokeWidth="11" strokeLinecap="round" />
+      <path d="M21 56 L33 54 M79 56 L67 54 M50 80 L50 71" stroke={P.red} strokeWidth="6" strokeLinecap="round" />
+      {/* face (hub) */}
+      <circle cx="50" cy="53" r="19" fill={P.skin} stroke={P.ink} strokeWidth="3.5" />
+      <path d="M36 61 A 15 15 0 0 0 64 61" fill={P.skinDeep} opacity="0.55" />
+      {/* head mirror on a band */}
+      <path d="M32 43 Q50 33 68 43" fill="none" stroke={P.ink} strokeWidth="4" strokeLinecap="round" />
+      <circle cx="50" cy="34" r="8.5" fill={P.white} stroke={P.ink} strokeWidth="3.5" />
+      <circle cx="50" cy="34" r="4" fill={P.blue} />
+      {gd(47.5, 31.5, 1.6)}
+      {/* glasses, eyes, smile */}
+      <circle cx="43" cy="51" r="5.2" fill={P.white} stroke={P.ink} strokeWidth="3" />
+      <circle cx="57" cy="51" r="5.2" fill={P.white} stroke={P.ink} strokeWidth="3" />
+      {ink("M48.2 51 h3.6", 3)}
+      <circle cx="43.5" cy="51.5" r="2" fill={P.ink} />
+      <circle cx="57.5" cy="51.5" r="2" fill={P.ink} />
+      {ink("M44 61 Q50 66 56 61", 3.2)}
+    </>
+  ),
+};
+
 export const ART: Record<StickerName, Art> = {
   car,
   doctor,
@@ -1045,4 +1077,5 @@ export const ART: Record<StickerName, Art> = {
   toggle,
   fuel,
   clipboard,
+  emblem,
 };

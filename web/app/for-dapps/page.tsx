@@ -62,7 +62,7 @@ const C = {
     gas: "每次都是廉价的只读调用（在你的交易里不到一万 gas，链下免费）。不需要授权，没有回调，不修改状态。",
     caveat: "须知",
     caveats: [
-      "驾照不可转让，且每人只有一个 Agent ID，所以它描述的是这一位真人的代理配置，而不是某个模型本身。",
+      "驾照不可转让，且每人只有一个 Agent ID，所以它描述的是这一位持有者的代理配置，而不是某个模型本身。",
       "运行环境和模型是报名时自报的；关卡本身由合约校验。",
       `${BRAND.name} 是非官方项目，请自行决定要求哪个等级。`,
     ],
@@ -118,16 +118,6 @@ contract YourAgentDapp {
       </section>
 
       <section>
-        <h2>{c.calls}</h2>
-        <div className="rl plain" style={{ marginTop: 14 }}>
-          {c.rows.map(([a, b]) => (
-            <div key={a}><b className="mono" style={{ fontSize: 15 }}>{a}</b><p>{b}</p></div>
-          ))}
-        </div>
-        <p className="sub small" style={{ marginTop: 12 }}>{c.gas}</p>
-      </section>
-
-      <section>
         <h2>{c.sample}</h2>
         <div style={{ marginTop: 14 }}>
           <CopyBox title="Solidity" text={sol} label={t.copy} done={t.copied} />
@@ -160,19 +150,37 @@ contract YourAgentDapp {
       )}
 
       <section>
-        <h2>{c.classes}</h2>
-        <div className="rl plain" style={{ marginTop: 14 }}>
-          {c.cls.map(([a, b]) => (
-            <div key={a}><b style={{ display: "flex", alignItems: "center", gap: 10 }}><span className={`badge ${a.slice(-1)}`}>{a.slice(-1)}</span>{a.slice(0, 1)}</b><p>{b}</p></div>
-          ))}
+        <div className="acc">
+          <details className="card tight">
+            <summary><Sticker name="wheel" size={34} tilt={-6} />{c.calls}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <div className="rl plain">
+                {c.rows.map(([a, b]) => (
+                  <div key={a}><b className="mono" style={{ fontSize: 15, overflowWrap: "anywhere" }}>{a}</b><p>{b}</p></div>
+                ))}
+              </div>
+              <p className="small" style={{ marginTop: 12 }}>{c.gas}</p>
+            </div>
+          </details>
+          <details className="card tight">
+            <summary><Sticker name="licence" size={34} tilt={6} />{c.classes}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <div className="rl plain">
+                {c.cls.map(([a, b]) => (
+                  <div key={a}><b style={{ display: "flex", alignItems: "center", gap: 10 }}><span className={`badge ${a.slice(-1)}`}>{a.slice(-1)}</span>{a.slice(0, 1)}</b><p>{b}</p></div>
+                ))}
+              </div>
+            </div>
+          </details>
+          <details className="card tight">
+            <summary><Sticker name="warning" size={34} tilt={-6} />{c.caveat}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <ul style={{ paddingLeft: 20, display: "grid", gap: 6, margin: 0 }}>
+                {c.caveats.map((x) => <li key={x}>{x}</li>)}
+              </ul>
+            </div>
+          </details>
         </div>
-      </section>
-
-      <section>
-        <h2>{c.caveat}</h2>
-        <ul className="sub" style={{ paddingLeft: 20, display: "grid", gap: 6 }}>
-          {c.caveats.map((x) => <li key={x}>{x}</li>)}
-        </ul>
         <div className="ctas"><Link className="btn" href="/test">{t.nav_test} <Icon name="go" /></Link></div>
       </section>
     </>
