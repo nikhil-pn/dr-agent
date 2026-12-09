@@ -5,6 +5,7 @@ import { getVersion } from "@/lib/chain";
 import { Icon } from "@/components/Icons";
 import { LEVEL_STICKERS } from "@/components/Live";
 import { Sticker } from "@/components/stickers";
+import { MoreDetails } from "@/components/MoreDetails";
 
 export const metadata = {
   title: "For judges",
@@ -227,6 +228,8 @@ export default async function About() {
           </details>
         </div>
       </section>
+
+      <MoreDetails lang={lang} aboutLink={false} />
 
       <section>
         <h2>{c.team}</h2>

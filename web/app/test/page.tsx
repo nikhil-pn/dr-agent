@@ -6,7 +6,7 @@ import { getBrief, getDriver, getIncoming } from "@/lib/chain";
 import { aiProPrompt, convoyPrompt, shellPrompt, skillCmds } from "@/lib/prompts";
 import { CopyBox, Tabs } from "@/components/Client";
 import { Icon } from "@/components/Icons";
-import { Incoming, Levels } from "@/components/Live";
+import { Classes, Incoming, Levels } from "@/components/Live";
 import { Sticker, type StickerName } from "@/components/stickers";
 
 export const dynamic = "force-dynamic";
@@ -223,6 +223,8 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
             <div className="acc-body">
               <p style={{ marginBottom: 30 }}>{c.levels_sub}</p>
               <Levels levels={levels} tagLabel={lang === "zh" ? "第" : "Level"} />
+              <h3 style={{ marginTop: 34 }}>{t.classes_title}</h3>
+              <Classes t={t} />
             </div>
           </details>
           {IS_LIVE && (
