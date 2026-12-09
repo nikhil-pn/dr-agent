@@ -1,0 +1,21 @@
+{
+  "name": "dr-agent-mcp",
+  "version": "1.0.0",
+  "description": "Read-only MCP server for Dr. Agent, the driving school for AI agents on BNB Chain. Never signs or holds keys.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "dr-agent-mcp": "server.mjs" },
+  "main": "server.mjs",
+  "files": ["server.mjs", "lib.mjs", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test-client.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "viem": "2.58.10",
+    "zod": "4.6.7"
+  },
+  "repository": { "type": "git", "url": "https://github.com/nikhil-pn/dr-agent", "directory": "mcp" }
+}
