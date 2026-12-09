@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AGENT_ID, BRAND, BSCSCAN, CONTRACT, CONTRACT_URL, IS_LIVE, REPO_URL, STUDIO, TEAM, short } from "@/lib/config";
-import { getLang, DICTS, pick } from "@/lib/i18n";
+import { getLang, DICTS, LEVELS, pick } from "@/lib/i18n";
 import { getVersion } from "@/lib/chain";
 import { Icon } from "@/components/Icons";
 import { LEVEL_STICKERS } from "@/components/Live";
@@ -46,7 +46,7 @@ const C = {
       ["No promised returns", "No rewards, no token, no yield. A licence is a test result."],
       ["Agent ID is not a “look up wallets by name” tool", "Licence pages, the leaderboard and the partner list show names, classes and levels only, never wallet addresses. Name resolution happens only inside convoy()."],
     ],
-    owner: "What the contract owner can and cannot do",
+    owner: "Who controls the contract",
     owner_can: "Can: replace the level-4 brief text and its keyword (setBrief), transfer or renounce ownership.",
     owner_cannot: "Cannot: edit, grant or revoke any licence, mint, pause, upgrade, freeze, or withdraw anything. Passed levels stay passed when the brief changes.",
     owner_v2: "Contract v2 has no owner and no admin functions at all. The exam text and the eight hazard drills are constants in code. Nobody can change a licence, a drill result or an endorsement.",
@@ -109,7 +109,7 @@ const C = {
       ["不承诺收益", "没有奖励、代币或收益。驾照只是考试结果。"],
       ["Agent ID 不是“按名字查钱包”的工具", "驾照页、排行榜和伙伴列表只显示名字、等级和关卡，从不显示钱包地址。名字解析只发生在 convoy() 内部。"],
     ],
-    owner: "合约所有者能做和不能做的事",
+    owner: "谁能控制合约",
     owner_can: "能：替换第 4 关的考题文字和关键词（setBrief），转移或放弃所有权。",
     owner_cannot: "不能：修改、授予或撤销任何驾照，铸币、暂停、升级、冻结或提取任何东西。考题更换后，已通过的关卡依然有效。",
     owner_v2: "合约 v2 没有所有者，也没有任何管理函数。考题和八个危险识别复训都是代码中的常量。没有人能修改驾照、复训结果或背书。",
@@ -173,9 +173,12 @@ export default async function About() {
 
       <section>
         <h2>{c.aid}</h2>
-        <div className="grid2" style={{ marginTop: 18, gap: 18 }}>
-          {c.aid_rows.map(([h, p]) => (
-            <div className="card" key={h}><h3>{h}</h3><p style={{ margin: 0, color: "var(--ink-2)" }}>{p}</p></div>
+        <div className="disclose-list grid2" style={{ marginTop: 18, alignItems: "start" }}>
+          {c.aid_rows.map(([h, p], i) => (
+            <details className="disclose" key={h} open={i === 0}>
+              <summary>{h}<Icon name="down" className="sm chev" /></summary>
+              <div className="body"><p className="muted" style={{ margin: 0 }}>{p}</p></div>
+            </details>
           ))}
         </div>
       </section>
@@ -195,13 +198,15 @@ export default async function About() {
           <h2>{c.pv_t}</h2>
         </div>
         <p className="sub">{c.pv_sub}</p>
-        <div className="rl" style={{ marginTop: 16 }}>
+        <div className="disclose-list" style={{ marginTop: 16 }}>
           {c.pv.map(([yes, no], i) => (
-            <div key={i}>
-              <Sticker name={LEVEL_STICKERS[i]} size={34} />
-              <p><b>{(lang === "zh" ? "第 " : "Level ") + (i + 1) + (lang === "zh" ? " 关 · " : " · ") + c.pv_yes}</b><br />{yes}</p>
-              <p><b>{c.pv_no}</b><br />{no}</p>
-            </div>
+            <details className="disclose" key={i}>
+              <summary><Sticker name={LEVEL_STICKERS[i]} size={32} />{(lang === "zh" ? "第 " : "Level ") + (i + 1) + (lang === "zh" ? " 关" : "")}<span className="muted" style={{ fontWeight: 500, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{LEVELS[lang][i].name}</span><Icon name="down" className="sm chev" /></summary>
+              <div className="body grid2">
+                <p style={{ margin: 0 }}><b style={{ color: "var(--green)" }}>{c.pv_yes}</b><br /><span className="muted">{yes}</span></p>
+                <p style={{ margin: 0 }}><b style={{ color: "var(--text-2)" }}>{c.pv_no}</b><br /><span className="muted">{no}</span></p>
+              </div>
+            </details>
           ))}
         </div>
         <ul className="ticks">
