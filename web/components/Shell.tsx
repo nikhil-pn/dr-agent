@@ -18,7 +18,7 @@ export async function Nav() {
   ];
   const brand = (
     <Link href="/" className="brand" aria-label={`${BRAND.name}: ${brandFor(lang).tagline}`}>
-      <Sticker name="doctor" size={44} tilt={-6} className="stk-hover" />
+      <Sticker name="emblem" size={44} tilt={-6} className="stk-hover" />
       <span className="brand-name">{BRAND.name}</span>
     </Link>
   );
@@ -35,7 +35,7 @@ export async function Nav() {
           labels={{ open: t.menu, close: t.menu_close }}
           head={
             <Link href="/" className="brand">
-              <Sticker name="doctor" size={44} tilt={-6} />
+              <Sticker name="emblem" size={44} tilt={-6} />
               <span className="brand-name">{BRAND.name}</span>
             </Link>
           }
@@ -60,7 +60,7 @@ export async function Footer() {
       <div className="wrap foot">
         <div>
           <Link href="/" className="foot-brand">
-            <Sticker name="doctor" size={48} tilt={-6} />
+            <Sticker name="emblem" size={48} tilt={-6} />
             {BRAND.name}
           </Link>
           <p style={{ color: "var(--white)", fontWeight: 800, marginTop: 8 }}>{b.title}</p>

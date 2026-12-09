@@ -20,7 +20,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: OG.red, padding: 44, fontFamily: "Sans" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", border: `7px solid ${OG.ink}`, borderRadius: 44, background: OG.paper, boxShadow: `0 12px 0 ${OG.ink}`, overflow: "hidden", transform: "rotate(-1.5deg)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: OG.red, borderBottom: `7px solid ${OG.ink}`, padding: "18px 40px", color: OG.white }}>
-            <div style={{ display: "flex", fontFamily: "Display", fontSize: 46 }}>{BRAND.name.toUpperCase()}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}><StickerSvg name="emblem" size={60} /><div style={{ display: "flex", fontFamily: "Display", fontSize: 46 }}>{BRAND.name.toUpperCase()}</div></div>
             <div style={{ display: "flex", fontSize: 22, letterSpacing: 3 }}>AGENT DRIVING LICENCE · UNOFFICIAL</div>
           </div>
           <div style={{ display: "flex", flex: 1, padding: "34px 40px", gap: 34 }}>
