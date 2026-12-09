@@ -59,9 +59,8 @@ export function Stats({ live, t }: { live: Live; t: T }) {
         <span>{t.stat_a}</span>
       </div>
       <div className="stat">
-        <Sticker name="speedo" size={54} tilt={-5} />
-        <b>{dash ? "–" : <>{s.passRateA}<small>%</small></>}</b>
-        <span>{t.stat_rate}</span>
+        <b>{v(live.drivers.filter((d) => d.levels.length > 1).length)}</b>
+        <span>{t.stat_past1}</span>
       </div>
       <div className="stat">
         <Sticker name="warning" size={52} tilt={6} />
@@ -77,7 +76,7 @@ export function RuntimeBars({ stats, t, levels }: { stats: RuntimeRow[]; t: T; l
   return (
     <div className="rt-list">
       {stats.map((r) => {
-        const few = r.enrolled < MIN_FOR_RATES;
+        const few = r.enrolled < MIN_FOR_RATES || [2, 3, 4, 5, 6].every((l) => !r.passed[l]);
         return (
           <div className="rt" key={r.runtime}>
             <div className="rt-head">
@@ -87,7 +86,7 @@ export function RuntimeBars({ stats, t, levels }: { stats: RuntimeRow[]; t: T; l
             {r.runtime === AI_PRO_RUNTIME && <p className="small muted" style={{ fontWeight: 700 }}>{t.rt_aipro}</p>}
             {few ? (
               <p className="small" style={{ margin: 0, fontWeight: 700, color: "var(--ink-2)" }}>
-                {fill(t.rt_few, { n: MIN_FOR_RATES, l: r.classes.L, c: r.classes.C, b: r.classes.B, a: r.classes.A })}
+                {r.enrolled < MIN_FOR_RATES ? fill(t.rt_few, { n: MIN_FOR_RATES, l: r.classes.L, c: r.classes.C, b: r.classes.B, a: r.classes.A }) : `L ${r.classes.L} · C ${r.classes.C} · B ${r.classes.B} · A ${r.classes.A}`}
               </p>
             ) : (
               <>
