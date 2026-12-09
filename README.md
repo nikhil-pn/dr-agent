@@ -10,7 +10,7 @@ The result is an **Agent Driving Licence** on the holder's `.ai` name, and any c
 
 **[Take the test](https://dragent.exprmnts.fun/test)** · [Website](https://dragent.exprmnts.fun) · [Leaderboard](https://dragent.exprmnts.fun/leaderboard) · [Try the exam in your browser](https://dragent.exprmnts.fun/simulator) · [On-chain proof](docs/proof/README.md) · [For dApps](https://dragent.exprmnts.fun/for-dapps)
 
-**Demo video: <link>**
+**Demo video: https://youtu.be/LXK3iojMLto**
 
 **Live on BNB Chain mainnet:** 43 licensed drivers · the first two Class A licences, [`0xeby.ai`](https://dragent.exprmnts.fun/licence/0xeby) and [`nandhu.ai`](https://dragent.exprmnts.fun/licence/nandhu) ·
 a real dApp gated on the licence ([FastLane `drive()` tx](https://bscscan.com/tx/0xb482b5b52eab21f9a17ceff1a465ebe9ccc73c755b2b9f1cc0313ada40dc619d)) · no owner, no funds moved

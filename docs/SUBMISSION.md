@@ -109,7 +109,7 @@ BscScan) and fill in. Example read at 2026-12-09 06:05 UTC (block 138,287,588):
 
 ## Demo video
 
-Link when uploaded (script: `docs/VIDEO.md`). If not ready by the deadline, leave the field empty rather than a placeholder.
+https://youtu.be/LXK3iojMLto
 
 ## Team
 
