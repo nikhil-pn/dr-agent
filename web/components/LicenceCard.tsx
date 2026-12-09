@@ -30,8 +30,8 @@ export function LicenceCard({
   const hs = handle.length > 16 ? 30 : handle.length > 12 ? 36 : 42;
   const drillLine = drill
     ? drill.current
-      ? `Current until ${drill.until} · ${drill.drills} drills`
-      : `Not current · ${drill.drills} drills`
+      ? `Current until ${drill.until} · ${drill.drills} drill${drill.drills === 1 ? "" : "s"}`
+      : `Not current · ${drill.drills} drill${drill.drills === 1 ? "" : "s"}`
     : sample
       ? "Current until 16 Dec · 5 drills"
       : "";
@@ -61,7 +61,7 @@ export function LicenceCard({
       <g clipPath={`url(#${id}-clip)`}>
         <rect x="0" y="0" width="600" height="380" fill={`url(#${id}-bg)`} />
         {/* holographic foil band + guilloche lines */}
-        <path d="M330 0 L600 0 L600 380 L470 380 Z" fill={`url(#${id}-holo)`} opacity="0.35" className="holo" />
+        <path d="M330 0 L660 0 L660 380 L470 380 Z" fill={`url(#${id}-holo)`} opacity="0.35" className="holo" />
         {Array.from({ length: 9 }).map((_, i) => (
           <path key={i} d={`M${-40 + i * 18} 380 C ${160 + i * 18} ${250 - i * 6}, ${300 + i * 14} ${160 + i * 8}, 640 ${40 + i * 14}`} stroke="#ffffff" strokeOpacity="0.035" fill="none" />
         ))}
