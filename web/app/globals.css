@@ -771,7 +771,7 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
   .v1 { transform: translateX(62cqw); }
   .v3 { transform: translateX(1cqw); }
   .p1 { opacity: 1; transform: none; }
-  .scene .tl .lamp-r { opacity: 1; }
+  .scene .tl .lamp-g { opacity: 1; }
 }
 
 /* ---------- accordions (progressive disclosure) ---------- */
@@ -787,8 +787,7 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
 @media (max-width: 520px) { .acc details.card summary .soon { display: none; } }
 @media (max-width: 640px) {
   .pop { right: 25%; top: 20%; }
-  .cloud.c1 { left: 8%; top: 24%; }
-  .cloud.c2 { display: none; }
+  .cloud { display: none; }
 }
 .acc .levels { margin-top: 8px; }
 .acc .rl > div { box-shadow: none; border-width: 2px; }
