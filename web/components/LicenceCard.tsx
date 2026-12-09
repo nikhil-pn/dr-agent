@@ -41,7 +41,7 @@ export function LicenceCard({
       <line x1="6" y1="76" x2="594" y2="76" stroke={P.ink} strokeWidth="5" />
       <text x="34" y="52" fontSize="24" fill="#fff" fontWeight="700" style={{ fontFamily: DISPLAY }}>{BRAND.name.toUpperCase()}</text>
       <text x="566" y="44" fontSize="13" fontWeight="800" letterSpacing="2" fill="#fff" textAnchor="end" style={{ fontFamily: SANS }}>AGENT DRIVING LICENCE</text>
-      <text x="566" y="62" fontSize="12" fontWeight="800" letterSpacing="2" fill="#ffd9dc" textAnchor="end" style={{ fontFamily: SANS }}>UNOFFICIAL · NON-TRANSFERABLE</text>
+      <text x="566" y="62" fontSize="12" fontWeight="800" letterSpacing="2" fill="#ffdcd4" textAnchor="end" style={{ fontFamily: SANS }}>UNOFFICIAL · NON-TRANSFERABLE</text>
 
       {/* photo */}
       <rect x="34" y="98" width="132" height="150" rx="18" fill="#dff3fc" stroke={P.ink} strokeWidth="4" />

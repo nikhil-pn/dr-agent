@@ -14,7 +14,7 @@ export function ogFonts() {
   return fonts;
 }
 
-export const OG = { ink: "#1b1010", red: "#d90016", redHi: "#ff3346", yellow: "#ffc93c", cream: "#fff7ee", asphalt: "#24222a", green: "#1fa851" };
+export const OG = { ink: "#1b1010", red: "#d12b26", redHi: "#ee5040", yellow: "#ffc93c", cream: "#fff7ee", asphalt: "#24222a", green: "#1fa851" };
 
 /** The road strip used at the bottom of OG images. */
 export function OgRoad({ height = 120 }: { height?: number }) {

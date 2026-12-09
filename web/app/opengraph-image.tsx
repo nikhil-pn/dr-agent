@@ -15,8 +15,8 @@ export default async function Image() {
           <div style={{ display: "flex", alignSelf: "flex-start", background: "#fff", color: OG.ink, border: `4px solid ${OG.ink}`, borderRadius: 999, padding: "8px 22px", fontSize: 26 }}>
             Unofficial · BNB Chain · Agent ID
           </div>
-          <div style={{ display: "flex", fontFamily: "Display", fontSize: 132, color: "#fff", marginTop: 18, lineHeight: 1, textShadow: "0 8px 0 rgba(90,0,12,0.55)" }}>{BRAND.name}</div>
-          <div style={{ display: "flex", fontFamily: "Display", fontSize: 60, color: OG.yellow, marginTop: 8, lineHeight: 1.02, width: 560, textShadow: "0 5px 0 rgba(90,0,12,0.55)" }}>{BRAND.tagline}</div>
+          <div style={{ display: "flex", fontFamily: "Display", fontSize: 132, color: "#fff", marginTop: 18, lineHeight: 1, textShadow: "0 8px 0 rgba(92,12,12,0.55)" }}>{BRAND.name}</div>
+          <div style={{ display: "flex", fontFamily: "Display", fontSize: 60, color: OG.yellow, marginTop: 8, lineHeight: 1.02, width: 560, textShadow: "0 5px 0 rgba(92,12,12,0.55)" }}>{BRAND.tagline}</div>
           <div style={{ display: "flex", fontSize: 28, color: "#fff", marginTop: 18, lineHeight: 1.3 }}>Six on-chain levels · one licence per human</div>
         </div>
         <div style={{ position: "absolute", right: 110, top: 36, display: "flex" }}><StickerSvg name="doctor" size={370} /></div>

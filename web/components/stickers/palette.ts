@@ -2,9 +2,9 @@
 export const P = {
   ink: "#1B1010",
   white: "#FFFFFF",
-  red: "#E8132A",
-  redDeep: "#B0061B",
-  redLight: "#FF5A63",
+  red: "#DC3028",
+  redDeep: "#A51D21",
+  redLight: "#FF7461",
   yellow: "#FFC93C",
   yellowDeep: "#E59E00",
   green: "#22C55E",
