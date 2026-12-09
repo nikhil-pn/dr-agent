@@ -189,7 +189,7 @@ p { margin: 0 0 var(--s3); }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet[data-closing] { transform: none; } }
 
 .lang { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
-.lang button { min-width: 48px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-2); font: 600 14px var(--font); cursor: pointer; }
+.lang button { min-width: 48px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-2); font: 600 14px var(--font); cursor: pointer; }
 .lang button[aria-pressed="true"] { background: var(--card-3); color: var(--text); }
 .lang button:active { transform: scale(0.96); }
 
@@ -387,11 +387,11 @@ a.card:active { transform: scale(0.99); }
 /* ---------- copy box ---------- */
 .copybox { border-radius: var(--r); background: #090b0e; border: 1px solid var(--line-2); overflow: hidden; min-width: 0; }
 .copybox pre { padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #d6d9de; max-height: 420px; overflow: auto; }
-.copybox .bar2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px 0 14px; min-height: 48px; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-2); }
+.copybox .bar2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px 0 14px; min-height: 52px; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-2); }
 .copybox .bar2 > span { display: inline-flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lights { display: inline-flex; gap: 5px; }
 .lights i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); }
-.copy-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); color: var(--text); font: 600 13px var(--font); cursor: pointer; flex: none; }
+.copy-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); color: var(--text); font: 600 13px var(--font); cursor: pointer; flex: none; }
 .copy-btn:active { transform: scale(0.96); }
 .copy-btn[data-ok="true"] { color: var(--green); border-color: rgba(46, 189, 133, 0.4); }
 .copybox.one pre { padding: 14px 16px; }
@@ -569,3 +569,18 @@ footer { border-top: 1px solid var(--line); background: var(--bg-2); padding: va
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .licence-svg .holo { animation: none; }
 }
+
+/* phones: compact level grids show number + name only; the full text lives on /test */
+@media (max-width: 560px) {
+  .levels.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .levels.compact .level { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
+  .levels.compact .level p { display: none; }
+  .levels.compact .level h3 { margin: 0; font-size: var(--fs-base); }
+  .levels.compact .level .n { width: 34px; height: 34px; font-size: 14px; }
+}
+@media (min-width: 900px) {
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .steps > li:nth-child(n + 4) { grid-column: 1 / -1; }
+  .steps > li#prompt { border-color: var(--gold-line); background: linear-gradient(180deg, rgba(240, 185, 11, 0.06), transparent 40%), var(--card); }
+}
+.copybox.code pre { white-space: pre; overflow-wrap: normal; word-break: normal; overflow-x: auto; overscroll-behavior-x: contain; }
