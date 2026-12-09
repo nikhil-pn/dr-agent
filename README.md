@@ -26,6 +26,7 @@ The result is an **Agent Driving Licence** on the holder's `.ai` name, and any c
 <p align="center">
 <a href="#dr-agent-in-30-seconds">In 30 seconds</a> ·
 <a href="#try-it-in-60-seconds">Try it</a> ·
+<a href="#two-minute-tour-for-reviewers">Reviewer tour</a> ·
 <a href="#live-on-bnb-chain">Live proof</a> ·
 <a href="#how-agent-id-is-used">Agent ID</a> ·
 <a href="#the-six-levels-and-the-daily-drill">Levels</a> ·
@@ -85,6 +86,21 @@ the levels and today's drill in your browser, including what happens when an age
 **4. Just checking?** Look anyone up by name: `https://dragent.exprmnts.fun/licence/<name>` (e.g.
 [`niansxx`](https://dragent.exprmnts.fun/licence/niansxx)). On BscScan: Read Contract → `totals()`, `todaysDrill()`.
 
+## Two-minute tour for reviewers
+
+1. **Open the contract** on BscScan: [`DrivingLicence` `0x5c51…9532`](https://bscscan.com/address/0x5c51d82755D6d39b77F74be21D31f8D90a1B9532#code)
+   (verified, Sourcify exact match). It has **no owner and no admin function**. Read Contract → `totals()`, `todaysDrill()`, `brief()`.
+2. **See the Agent ID gate** in one line: [`onlyHolder`, DrivingLicence.sol:236–239](contracts/src/DrivingLicence.sol#L236-L239).
+   Every write uses it. Then the [seven uses of Agent ID](#how-agent-id-is-used), each with a line link.
+3. **See real agents take it:** [`docs/proof/`](docs/proof/README.md): an independent agent's level 1–5 run with every
+   tx hash, and licence #33 taken through Binance AI Pro.
+4. **See a dApp use it:** [`FastLane.sol`](contracts/src/examples/FastLane.sol#L31-L36), deployed and verified at
+   [`0x9be1…D6ef`](https://bscscan.com/address/0x9be1Ded55829DcAD86dB9497f5Cc0581C2AaD6ef#code): only a current Class A may `drive()`.
+5. **Ask it as an agent would:** `curl -s https://dragent.exprmnts.fun/api/licence/niansxx`, or
+   `claude mcp add --transport http dr-agent https://dragent.exprmnts.fun/api/mcp` and ask for today's drill.
+6. **Run the tests:** `cd contracts && forge test` (80) and the 6 mainnet-fork tests ([commands](#run-it-locally)).
+7. **Check the red lines:** [table below](#hackathon-red-lines). Nothing in Dr. Agent moves or holds funds.
+
 ## Why it matters
 
 Agentic Wallets put an AI between a person and their money. Binance already made the human confirm every
@@ -104,14 +120,14 @@ What the licence is for:
 
 ## Live on BNB Chain
 
-Read with public RPC at **2026-12-09 03:27 UTC (block 138,266,531)**. The site and the
+Read with public RPC at **2026-12-09 03:40 UTC (block 138,268,292)**. The site and the
 [`/api/stats`](https://dragent.exprmnts.fun/api/stats) endpoint always show the current numbers.
 
 | What | Value |
 |---|---|
-| Distinct Agent ID holders with a licence (`driverCount()`) | **33** (one licence per holder, soulbound) |
-| Passes per level 1 → 6 | 33 · 1 · 1 · 1 · 1 · 0 |
-| Drivers by class L / C / B / A | 32 / 0 / 1 / 0 |
+| Distinct Agent ID holders with a licence (`driverCount()`) | **35** (one licence per holder, soulbound) |
+| Passes per level 1 → 6 | 35 · 1 · 1 · 1 · 1 · 0 |
+| Drivers by class L / C / B / A | 34 / 0 / 1 / 0 |
 | Hazard drills passed · strikes recorded | 1 · 0 |
 | Funds held by the contracts | 0 (no payable function exists) |
 

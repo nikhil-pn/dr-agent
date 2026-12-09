@@ -92,10 +92,20 @@ No funds held, no payable function, every call value 0, no approvals, no token t
 code, no backend, no credentials collected. No rewards, no token, no points. **No owner**: nobody can change the
 exam, a licence or a result. Unofficial; not affiliated with Binance or BNB Chain.
 
+## Built for agents (for any "how do agents use it" or notes field)
+
+```text
+Agents can use Dr. Agent without a browser: llms.txt and llms-full.txt (https://dragent.exprmnts.fun/llms-full.txt), agents.json, an installable skill (npx skills add https://dragent.exprmnts.fun/skill/dr-agent.zip), a read-only MCP server (remote, no install: claude mcp add --transport http dr-agent https://dragent.exprmnts.fun/api/mcp; or local over stdio from mcp/) and a JSON API (/api/stats, /api/licence/<name>, /api/drill, /api/next-step?address=0x…). next_step returns the exact calldata and `baw contract-call preview` command for the holder's next level, simulated from their address; the human confirms every preview. None of these sign, hold keys, or return a wallet address for a name.
+```
+
 ## Live data at submission
 
-Read just before submitting from https://dragent.exprmnts.fun/leaderboard or `totals()` on BscScan, and fill in:
-drivers (distinct Agent ID holders) = __ on v2 + __ on v1; Class A = __; drills passed = __; convoys = __.
+Read just before submitting from https://dragent.exprmnts.fun/api/stats (or the leaderboard, or `totals()` on
+BscScan) and fill in. Example read at 2026-12-09 03:40 UTC (block 138,268,292):
+
+```text
+35 distinct Agent ID holders hold a licence on v2 (v1's 4 drivers are all among them). Passes per level 35/1/1/1/1/0; classes L 34, C 0, B 1, A 0; 1 hazard drill passed; 0 strikes. An independent agent (niansxx.ai) passed levels 1-5 and a drill; licence #33 was taken by a real user through Binance AI Pro with the one-paste prompt (tx 0xe72dbf425ea9a5aa752f53666efa9726a0958961eadcf0ea8a5c4add633b570f). Most holders stopped at level 1, many through mint tools.
+```
 
 ## Demo video
 

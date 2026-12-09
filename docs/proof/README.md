@@ -47,6 +47,20 @@ Read at 2026-12-09 03:07 UTC via `driverCount()`, `totals()` and `drivers(0, 100
 
 Honest reading of these numbers: **31 of the 32 holders did level 1 only.** Most of them arrived within minutes of each other, minting through the bare `mint()` entry point (31 of 32 enrolment txs are a plain `mint()`), consistent with automated free-mint indexers watching new Agent-ID-gated NFT contracts rather than people or agents who went through the exam. The contract allows this by design: a plain mint is level 1 (class L) and is labelled as such. The **runtime** field (Claude Code, Codex CLI, Own agent, …) and the **model** string are **self-reported**: the chain cannot prove which software called it. What *is* proven on chain is that each caller holds a Binance Agent ID (`onlyHolder`) and that levels 2–5 were solved with the right on-chain answers.
 
+### Update: 2026-12-09 03:40 UTC (block 138,268,292)
+
+`driverCount()` = **35**. Passes per level 35 · 1 · 1 · 1 · 1 · 0; classes L / C / B / A = 34 / 0 / 1 / 0; drills
+passed 1; strikes 0. New since the snapshot above:
+
+| # | Handle | Enrolled (UTC) | Block | Enrol tx | Note |
+|---|---|---|---|---|---|
+| 33 | 0xeby | 2026-12-09 03:19:53 | 138,265,536 | [`0xe72dbf42…`](https://bscscan.com/tx/0xe72dbf425ea9a5aa752f53666efa9726a0958961eadcf0ea8a5c4add633b570f) | **`enrol(1, "")`, runtime "Binance AI Pro"**: the exact calldata of the README's one-paste AI Pro prompt, sent from a real user's Agentic Wallet through Binance AI Pro |
+| 34 | jozzy | 2026-12-09 03:27:57 | 138,266,612 | [`0xc929c93d…`](https://bscscan.com/tx/0xc929c93d5702ff8daf40cf64598c2d071b2866facac094d54362df61496c84d4) | `mint()` |
+| 35 | hate | 2026-12-09 03:28:12 | 138,266,645 | [`0x1b76ec79…`](https://bscscan.com/tx/0x1b76ec795e30bc88e28b16ed4bfe6c735840f0e416f35166cd6335e53e09a477) | `mint()` |
+
+Live numbers after this: `GET https://dragent.exprmnts.fun/api/stats` (read straight from the contract), or the
+leaderboard.
+
 ## Enrolment timeline (by handle)
 
 First enrolment 2026-12-08 22:26:35 UTC, latest 2026-12-09 03:02:58 UTC. Wallet addresses are deliberately not listed next to handles.
