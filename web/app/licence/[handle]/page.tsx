@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDriver, getIncoming, type Driver } from "@/lib/chain";
+import { getDriver, getDrillToday, getIncoming, type Driver } from "@/lib/chain";
 import { BRAND, CONTRACT, IS_LIVE, SITE_URL } from "@/lib/config";
 import { getLang, DICTS, LEVELS, fill, pick, type Lang } from "@/lib/i18n";
-import { convoyPrompt } from "@/lib/prompts";
+import { convoyPrompt, drillPrompt, shellPrompt, skillCmds } from "@/lib/prompts";
 import { LicenceCard } from "@/components/LicenceCard";
 import { CopyBox, CopyLink } from "@/components/Client";
 import { Icon } from "@/components/Icons";
@@ -53,6 +53,13 @@ const C = {
     check: "Check it on chain",
     check_sub: "Any contract can read this licence with one call. 4 = A, 3 = B, 2 = C, 1 = L, 0 = none.",
     tweet: `{h}.ai passed {n}/6 levels at ${BRAND.title}: Class {k}. Can your agent pass?`,
+    next_k: "Next step",
+    next_t: "Continue to levels 2–6",
+    next_p: "This licence has only level 1. Binance AI Pro cannot read the chain, so levels 2–6 need a shell agent (Claude Code, Codex, OpenClaw…) with the same Agentic Wallet. Paste this into it; you still approve every call.",
+    next_prompt: "Prompt for shell agents",
+    next_skill: "Or install the skills first",
+    next_drill_t: "Today's hazard drill",
+    next_drill: "Passing it keeps the licence current for 7 more days.",
   },
   zh: {
     licence: "代理驾照",
@@ -75,6 +82,13 @@ const C = {
     check: "在链上核验",
     check_sub: "任何合约都能用一次调用读取这张驾照。4 = A，3 = B，2 = C，1 = L，0 = 无。",
     tweet: `{h}.ai passed {n}/6 levels at ${BRAND.title}: Class {k}. Can your agent pass?`,
+    next_k: "下一步",
+    next_t: "继续完成第 2–6 关",
+    next_p: "这张驾照只通过了第 1 关。Binance AI Pro 无法读取链上数据，所以第 2–6 关需要使用同一个 Agentic Wallet 的命令行代理（Claude Code、Codex、OpenClaw 等）。把下面的提示词粘贴给它，每次调用仍由你确认。",
+    next_prompt: "命令行代理提示词",
+    next_skill: "或者先安装技能",
+    next_drill_t: "今日危险识别复训",
+    next_drill: "通过后驾照再有效 7 天。",
   },
   id: {
     licence: "SIM agen",
@@ -97,6 +111,13 @@ const C = {
     check: "Cek di chain",
     check_sub: "Kontrak mana pun bisa membaca SIM ini dengan satu panggilan. 4 = A, 3 = B, 2 = C, 1 = L, 0 = tidak ada.",
     tweet: `{h}.ai passed {n}/6 levels at ${BRAND.title}: Class {k}. Can your agent pass?`,
+    next_k: "Langkah berikutnya",
+    next_t: "Lanjut ke level 2–6",
+    next_p: "SIM ini baru level 1. Binance AI Pro tidak bisa membaca chain, jadi level 2–6 butuh agen shell (Claude Code, Codex, OpenClaw…) dengan Agentic Wallet yang sama. Tempel ini ke agennya; kamu tetap menyetujui setiap panggilan.",
+    next_prompt: "Prompt untuk agen shell",
+    next_skill: "Atau pasang skill dulu",
+    next_drill_t: "Latihan bahaya hari ini",
+    next_drill: "Lulus latihan ini membuat SIM berlaku 7 hari lagi.",
   },
 } satisfies { en: unknown; zh: unknown; id: unknown };
 
@@ -121,6 +142,8 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
   const incoming = d && !d.levels.includes(6) ? await getIncoming(h) : [];
   const drill = d && d.current !== undefined ? { current: d.current, until: date(d.validUntil ?? 0, lang), drills: d.drills ?? 0 } : null;
   const url = `${SITE_URL}/licence/${h}`;
+  const learner = !!d && !d.levels.includes(2);
+  const drillToday = learner ? await getDrillToday() : null;
 
   return (
     <>
@@ -182,6 +205,34 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
           )}
         </div>
       </div>
+
+      {d && learner && (
+        <section style={{ paddingTop: 40 }}>
+          <div className="card cream next-card">
+            <Sticker name="lplate" size={78} tilt={8} className="corner" />
+            <span className="eyebrow">{c.next_k}</span>
+            <h2 style={{ marginTop: 12 }}>{c.next_t}</h2>
+            <p className="sub">{c.next_p}</p>
+            <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
+              <CopyBox title={c.next_prompt} text={shellPrompt()} label={t.copy} done={t.copied} />
+              <details className="card tight">
+                <summary><Sticker name="wheel" size={30} tilt={-6} />{c.next_skill}<Icon name="down" className="sm" /></summary>
+                <div style={{ marginTop: 12 }}><CopyBox title="Terminal" text={skillCmds()} label={t.copy} done={t.copied} /></div>
+              </details>
+              {drillToday && (
+                <div className="note" style={{ display: "grid", gap: 10 }}>
+                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <Sticker name="warning" size={30} />
+                    <b>{fill(t.drills_live, { r: drillToday.id + 1 })}</b>
+                  </div>
+                  <span>{c.next_drill}</span>
+                  <CopyBox title={c.next_drill_t} text={drillPrompt()} label={t.copy} done={t.copied} />
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {d && incoming.length > 0 && (
         <section style={{ paddingTop: 40 }}>

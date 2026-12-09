@@ -621,3 +621,11 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
 .drill-counts div { padding: 10px 14px; border-radius: 14px; border: 2px solid #fff; background: rgb(255 255 255 / 8%); display: grid; gap: 2px; }
 .drill-counts b { font-family: var(--display); font-weight: var(--display-w); font-size: 32px; line-height: 1; color: var(--yellow); }
 .drill-counts span { font-size: 13px; font-weight: 750; color: #e9e2dc; }
+
+/* ---------- licence: next step for learners ---------- */
+.next-card > .stk.corner { right: 14px; top: -30px; }
+.next-card h2, .next-card > .eyebrow { margin-right: 70px; }
+.next-card details.card summary { font-size: 16.5px; }
+.next-card details.card summary .ico { margin-left: auto; transition: transform 200ms var(--ease-out); }
+.next-card details.card[open] summary .ico { transform: rotate(180deg); }
+.next-card .note .copybox pre { font-weight: 500; }
