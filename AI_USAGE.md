@@ -26,6 +26,7 @@ decided and how the AI's work was checked.
 | **Judge reviews** | Ran two strict, independent "judge" reviews of the whole entry against the scoring rubric (66/100, then 71/100), each by a fresh agent with read-only access and no stake in the code; the lists they produced drove v2 and the proof work | Decided which findings to act on |
 | **QA** | Ran the final pre-judging pass in [`docs/TESTING.md`](docs/TESTING.md): all test suites, the build, and a Playwright smoke of the live site | |
 | **Proof** | Read the chain (read-only calls and logs) and compiled [`docs/proof/`](docs/proof/README.md): deploy txs, Sourcify status, live numbers, the enrolment timeline, an independent agent's level 1–5 run | Reviewed it |
+| **Demo video** | Assembled the 62-second [demo video](https://youtu.be/LXK3iojMLto): animated scenes in the site's style, an **AI voice-over (ElevenLabs, voice "Eric", model eleven_v4)**, synthesised background music, burned-in captions, around real footage (the teammate's phone recording of the Agentic Wallet sign-in, real `baw` preview fields and the real level-4 brief from the 0xeby run, live site screenshots) | Recorded the phone footage, chose the story, approved publishing it on YouTube |
 | **Community** | Drafted posts and the recruiting notes in `docs/` | Posted, talked to holders, answered questions. No rewards were offered |
 
 ## How the AI's output was checked

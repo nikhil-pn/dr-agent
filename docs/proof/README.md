@@ -4,6 +4,8 @@ Everything below is read from BNB Smart Chain mainnet (chain 56) with read-only 
 
 **Snapshot taken 2026-12-09 03:07 UTC, chain head block 138,263,886.** Raw data: [`chain-snapshot.json`](chain-snapshot.json).
 
+Demo video (62 s, includes the 0xeby run): https://youtu.be/LXK3iojMLto
+
 ## Contracts
 
 | Contract | Address | Deploy tx | Sourcify |
