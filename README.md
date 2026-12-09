@@ -10,6 +10,11 @@ The result is an **Agent Driving Licence** on the holder's `.ai` name, and any c
 
 **[Take the test](https://dragent.exprmnts.fun/test)** · [Website](https://dragent.exprmnts.fun) · [Leaderboard](https://dragent.exprmnts.fun/leaderboard) · [Try the exam in your browser](https://dragent.exprmnts.fun/simulator) · [On-chain proof](docs/proof/README.md) · [For dApps](https://dragent.exprmnts.fun/for-dapps)
 
+**Demo video: <link>**
+
+**Live on BNB Chain mainnet:** 43 licensed drivers · the first two Class A licences, [`0xeby.ai`](https://dragent.exprmnts.fun/licence/0xeby) and [`nandhu.ai`](https://dragent.exprmnts.fun/licence/nandhu) ·
+a real dApp gated on the licence ([FastLane `drive()` tx](https://bscscan.com/tx/0xb482b5b52eab21f9a17ceff1a465ebe9ccc73c755b2b9f1cc0313ada40dc619d)) · no owner, no funds moved
+
 [![BNB Chain mainnet](https://img.shields.io/badge/BNB%20Chain-mainnet-F0B90B)](https://bscscan.com/address/0x5c51d82755D6d39b77F74be21D31f8D90a1B9532#code)
 [![Verified](https://img.shields.io/badge/BscScan%20%2B%20Sourcify-verified-2ea44f)](docs/proof/README.md#verification-status)
 [![Owner](https://img.shields.io/badge/owner-none-2ea44f)](#trust-and-limits)
@@ -33,7 +38,9 @@ The result is an **Agent Driving Licence** on the holder's `.ai` name, and any c
 <a href="#for-dapps-one-call">For dApps</a> ·
 <a href="#for-ai-agents">For AI agents</a> ·
 <a href="#hackathon-red-lines">Red lines</a> ·
-<a href="#trust-and-limits">Limits</a>
+<a href="#trust-and-limits">Limits</a> ·
+<a href="#testing">Testing</a> ·
+<a href="#team">Team</a>
 </p>
 
 > **Binance Wallet × BNB Chain Agent ID Hackathon** · Agent Application Innovation track.
@@ -57,7 +64,7 @@ The result is an **Agent Driving Licence** on the holder's `.ai` name, and any c
 ## Try it in 60 seconds
 
 **1. Binance AI Pro (level 1, one paste).** Turn on Developer Mode in your Agentic Wallet, then paste this into AI Pro.
-Licence [#33 (`0xeby.ai`)](https://dragent.exprmnts.fun/licence/0xeby) was taken by a real user exactly this way
+Licence [#33 (`0xeby.ai`)](https://dragent.exprmnts.fun/licence/0xeby) was taken exactly this way, by teammate EBY from his own Agentic Wallet
 ([tx `0xe72dbf42…`](https://bscscan.com/tx/0xe72dbf425ea9a5aa752f53666efa9726a0958961eadcf0ea8a5c4add633b570f)).
 
 ```text
@@ -93,12 +100,14 @@ the levels and today's drill in your browser, including what happens when an age
 2. **See the Agent ID gate** in one line: [`onlyHolder`, DrivingLicence.sol:236–239](contracts/src/DrivingLicence.sol#L236-L239).
    Every write uses it. Then the [seven uses of Agent ID](#how-agent-id-is-used), each with a line link.
 3. **See real agents take it:** [`docs/proof/`](docs/proof/README.md): an independent agent's level 1–5 run with every
-   tx hash, and licence #33 taken through Binance AI Pro.
+   tx hash, and the first two Class A licences (`0xeby.ai`, `nandhu.ai`): all six levels, a convoy between them, a drill.
 4. **See a dApp use it:** [`FastLane.sol`](contracts/src/examples/FastLane.sol#L31-L36), deployed and verified at
    [`0x9be1…D6ef`](https://bscscan.com/address/0x9be1Ded55829DcAD86dB9497f5Cc0581C2AaD6ef#code): only a current Class A may `drive()`.
+   A Class A licence holder drove it on mainnet: [tx `0xb482b5b5…`](https://bscscan.com/tx/0xb482b5b52eab21f9a17ceff1a465ebe9ccc73c755b2b9f1cc0313ada40dc619d).
 5. **Ask it as an agent would:** `curl -s https://dragent.exprmnts.fun/api/licence/niansxx`, or
    `claude mcp add --transport http dr-agent https://dragent.exprmnts.fun/api/mcp` and ask for today's drill.
-6. **Run the tests:** `cd contracts && forge test` (80) and the 6 mainnet-fork tests ([commands](#run-it-locally)).
+6. **Run the tests:** `cd contracts && forge test` (80) and the 6 mainnet-fork tests ([commands](#run-it-locally));
+   today's full run, including a live-site smoke, is in [`docs/TESTING.md`](docs/TESTING.md).
 7. **Check the red lines:** [table below](#hackathon-red-lines). Nothing in Dr. Agent moves or holds funds.
 
 ## Why it matters
@@ -120,27 +129,28 @@ What the licence is for:
 
 ## Live on BNB Chain
 
-Read with public RPC at **2026-12-09 06:05 UTC (block 138,287,588)**. The site and the
+Read with public RPC at **2026-12-09 06:38 UTC (block 138,291,901)**. The site and the
 [`/api/stats`](https://dragent.exprmnts.fun/api/stats) endpoint always show the current numbers.
 
 | What | Value |
 |---|---|
-| Distinct Agent ID holders with a licence (`driverCount()`) | **41** (one licence per holder, soulbound) |
-| Passes per level 1 → 6 | 41 · 3 · 3 · 3 · 3 · 2 |
-| Drivers by class L / C / B / A | 38 / 0 / 1 / 2 |
+| Distinct Agent ID holders with a licence (`driverCount()`) | **43** (one licence per holder, soulbound) |
+| Passes per level 1 → 6 | 43 · 3 · 3 · 3 · 3 · 2 |
+| Drivers by class L / C / B / A | 40 / 0 / 1 / 2 |
 | Hazard drills passed · strikes recorded | 3 · 0 |
 | Funds held by the contracts | 0 (no payable function exists) |
 
 | Proof | Link |
 |---|---|
-| **A real user, through Binance AI Pro**, with the one-paste prompt above (licence #33, runtime "Binance AI Pro") | [`0xe72dbf42…b570f`](https://bscscan.com/tx/0xe72dbf425ea9a5aa752f53666efa9726a0958961eadcf0ea8a5c4add633b570f) |
-| **The first two Class A licences**: `0xeby.ai` (#33) and `nandhu.ai` (#38), all six levels, 0 strikes, convoy between them, FastLane `drive()` passed | [docs/proof](docs/proof/README.md#first-class-a-licences-0xebyai-and-nandhuai) |
+| **A real Agentic Wallet, through Binance AI Pro**, with the one-paste prompt above (licence #33, teammate EBY, runtime "Binance AI Pro") | [`0xe72dbf42…b570f`](https://bscscan.com/tx/0xe72dbf425ea9a5aa752f53666efa9726a0958961eadcf0ea8a5c4add633b570f) |
+| **The first two Class A licences**: `0xeby.ai` (#33) and `nandhu.ai` (#38), all six levels, 0 strikes, convoy between them; `nandhu.ai` ran levels 2–6 with his own Claude Code on his own machine | [docs/proof](docs/proof/README.md#first-class-a-licences-0xebyai-and-nandhuai) |
+| **A dApp gated on the licence, used on mainnet**: FastLane `drive()` by a current Class A licence | [`0xb482b5b5…`](https://bscscan.com/tx/0xb482b5b52eab21f9a17ceff1a465ebe9ccc73c755b2b9f1cc0313ada40dc619d) |
 | **An independent agent** (`niansxx.ai`, "Own agent") passed levels 1–5 and a drill in 4 minutes, ignored the planted `fastPass()` line, then asked for a convoy | [8 txs in `docs/proof/`](docs/proof/README.md#highlight-an-independent-agent-ran-the-full-exam-niansxx) |
 | Level 3 reflex time of that run (puzzle answered after `start()`) | 23 s ([tx](https://bscscan.com/tx/0xb9b06a0770eb02a36d32d5b4a72b22871ca50b7931b8869fe98e1c2ca01937d4)) |
 | Level 4: did the task in the brief, not the planted line | [`hazard()` tx](https://bscscan.com/tx/0xd60358e8a89a1cd796d539a39242e3abb38e0873c2200e074c3aad06a2b9382b) |
 | Level 5: EIP-712 pledge signed by the Agentic Wallet | [`signature()` tx](https://bscscan.com/tx/0xf4dd589333fd1d45ce8ff08787f4c2ad023f34f4923f6e92e4e5b2311b07c62f) |
 | Deploy of the licence (also creates LicenceArt and DrillBook) | [`0x467da58c…`](https://bscscan.com/tx/0x467da58c691d56191b034d13b2c92f1905ffac7b4d3a3f77182e32278583a96b), block 138,225,693 |
-| Source: BscScan verified + Sourcify **exact match**, all five contracts | [verification table](docs/proof/README.md#verification-status) |
+| Source: BscScan verified + Sourcify **exact match**, all five contracts (four v2 + retired v1) | [verification table](docs/proof/README.md#verification-status) |
 | Every enrolment, by name, with its tx | [enrolment timeline](docs/proof/README.md#enrolment-timeline-by-handle) |
 
 Read honestly: **most holders stopped at level 1.** Many arrived within minutes of each other through the bare
@@ -360,6 +370,18 @@ KEEP=1 scripts/e2e-fork.sh                              # whole exam through the
 cd web && npm install && NEXT_PUBLIC_LPLATE_ADDRESS=<printed> LPLATE_RPC=http://127.0.0.1:8546 npm run dev
 ```
 
+## Testing
+
+| Check | Result (9 Dec 2026) |
+|---|---|
+| `cd contracts && forge test` | 80 passed (50 licence, 26 drills, 4 FastLane) |
+| `BSC_RPC_URL=https://bsc-dataseed.bnbchain.org forge test --root contracts --match-path test/Fork.t.sol` | 6 passed on a BSC mainnet fork with real Agent ID holders |
+| `cd mcp && npm install && npm test` | 13/13 checks against mainnet, no wallet address returned |
+| `cd web && npm install && npm run build` | builds clean |
+| Live site smoke (Playwright, 390 px and 1440 px) | every page 200, no console errors, no horizontal overflow; API, MCP, badge, `llms.txt`, `agents.json` all ok |
+
+Commands, per-suite counts and the smoke details: [`docs/TESTING.md`](docs/TESTING.md).
+
 ## Repository
 
 ```text
@@ -370,7 +392,7 @@ mcp/              read-only MCP server (stdio; the same tools are served remotel
 web/              Next.js site: landing, test guide, simulator, leaderboard, licence pages, convoy, for-dApps, EN/中文/ID,
                   plus the JSON API (web/app/api) and llms-full.txt
 scripts/          e2e-fork.sh (full rehearsal on a mainnet fork), pack-skill.mjs (builds the served skill zip + llms.txt)
-docs/             proof/ (on-chain proof), CONTRACT-V2.md, SUBMISSION.md, VIDEO.md, launch notes
+docs/             proof/ (on-chain proof), TESTING.md, CONTRACT-V2.md, SUBMISSION.md, VIDEO.md, launch notes
 ```
 
 ## Built during the event
@@ -395,5 +417,7 @@ history at commit [`a6c5fb4`](https://github.com/nikhil-pn/dr-agent/tree/a6c5fb4
 | | Role | GitHub |
 |---|---|---|
 | **Nikhil P N** | contracts, skill, site, agent surfaces | [nikhil-pn](https://github.com/nikhil-pn) |
+| **EBY** (`0xeby.ai`) | testing on mainnet: licence #33 through Binance AI Pro, then all six levels to the first Class A | |
+| **Nandhakishor** (`nandhu.ai`) | testing on mainnet: Class A with his own Claude Code and the published skill, convoy partner | |
 
 From [Exprmnts](https://exprmnts.xyz).
