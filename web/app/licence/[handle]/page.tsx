@@ -226,17 +226,21 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
         <>
           <section>
             <h2 style={{ marginBottom: 30 }}>{c.record}</h2>
-            <Levels levels={LEVELS[lang]} done={d.levels} trap={false} tagLabel={lang === "zh" ? "第" : "Level"} />
+            <Levels levels={LEVELS[lang]} done={d.levels} trap={false} tagLabel={lang === "zh" ? "第" : "Level"} compact />
           </section>
-          <section>
-            <h2>{c.check}</h2>
-            <p className="sub">{c.check_sub}</p>
-            <CopyBox
-              title="Solidity"
-              label={t.copy}
-              done={t.copied}
-              text={`IDrAgent(${CONTRACT}).classOfHandle("${h}"); // ${d.klass} = Class ${d.className}`}
-            />
+          <section style={{ paddingTop: 40 }}>
+            <details className="disclose">
+              <summary>{c.check}<Icon name="down" className="sm chev" /></summary>
+              <div className="body">
+                <p className="sub" style={{ marginTop: 0, marginBottom: 12 }}>{c.check_sub}</p>
+                <CopyBox
+                  title="Solidity"
+                  label={t.copy}
+                  done={t.copied}
+                  text={`IDrAgent(${CONTRACT}).classOfHandle("${h}"); // ${d.klass} = Class ${d.className}`}
+                />
+              </div>
+            </details>
           </section>
         </>
       )}
