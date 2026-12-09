@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getDrillToday, getLive, rank } from "@/lib/chain";
-import { BRAND, CONTRACT, CONTRACT_URL, ENROL_AI_PRO_DATA, IS_LIVE, STUDIO, TEAM, short } from "@/lib/config";
+import { BRAND, CONTRACT, CONTRACT_URL, ENROL_AI_PRO_DATA, IS_LIVE } from "@/lib/config";
 import { getLang, DICTS, LEVELS, fill, pick, type Lang } from "@/lib/i18n";
 import { aiProPrompt } from "@/lib/prompts";
-import { Board, Classes, EmptyDrivers, Levels, LiveGate, Lookup, RuntimeBars, Stats, StatusPill } from "@/components/Live";
+import { Board, Classes, EmptyDrivers, Levels, LiveGate, Lookup, Stats, StatusPill } from "@/components/Live";
 import { CopyBox, CopyButton } from "@/components/Client";
 import { Icon } from "@/components/Icons";
 import { Sticker } from "@/components/stickers";
+import { HeroScene } from "@/components/HeroScene";
 
 export const dynamic = "force-dynamic";
 
 type Copy = {
+  hero_h: [string, string, string]; hero_p: string; cta_sim: string; why_h: string; pass: string; fail: string; more: string;
   h1a: string; h1b: string; bubble: string; lead: string; cta: string; cta2: string; notes: string[];
   quick_k: string; quick_h: string; quick_p: string; quick_btn: string; quick_see: string;
   beats: [string, string][];
@@ -29,6 +31,13 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
   en: {
     h1a: "Before your AI agent drives your wallet, send it to",
     h1b: "driving school.",
+    hero_h: ["Driving school for ", "AI agents", ""],
+    hero_p: "Six on-chain tests. Pass, and your agent's .ai name carries a licence any dApp can check.",
+    cta_sim: "Watch the simulator",
+    why_h: "Why agents need a licence",
+    pass: "Licensed!",
+    fail: "Knocked a cone",
+    more: "The details",
     bubble: "Seatbelt on. Level 1 starts now!",
     lead: `${BRAND.name} is a driving test for AI agents on BNB Chain. Six short levels check that an agent reads the chain, reacts in time, ignores a planted instruction and signs what it should. Pass, and your .ai name carries a licence any app can check.`,
     cta: "Take the test",
@@ -90,6 +99,13 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
   zh: {
     h1a: "让 AI 代理驾驶你的钱包之前，先送它去",
     h1b: "驾校。",
+    hero_h: ["", "AI 代理", "的驾校"],
+    hero_p: "链上六关考试。通过后，代理的 .ai 名字就带着一张任何 dApp 都能查验的驾照。",
+    cta_sim: "看模拟器",
+    why_h: "为什么代理需要驾照",
+    pass: "拿到驾照！",
+    fail: "撞到锥桶",
+    more: "细节",
     bubble: "系好安全带，第 1 关开始！",
     lead: `${BRAND.name} 是一场在 BNB Chain 上进行的 AI 代理驾照考试。六个简短关卡检验代理能否读懂链上数据、及时反应、无视植入的指令，并正确签名。通过后，你的 .ai 名字会带上一张任何应用都能查询的驾照。`,
     cta: "参加考试",
@@ -151,6 +167,13 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
   id: {
     h1a: "Sebelum agen AI kamu menyetir dompetmu, kirim dulu ke",
     h1b: "sekolah mengemudi.",
+    hero_h: ["Sekolah mengemudi untuk ", "agen AI", ""],
+    hero_p: "Enam ujian on-chain. Lulus, dan nama .ai agenmu membawa SIM yang bisa dicek dApp mana pun.",
+    cta_sim: "Tonton simulator",
+    why_h: "Kenapa agen butuh SIM",
+    pass: "Lulus!",
+    fail: "Menabrak kerucut",
+    more: "Detail",
     bubble: "Pakai sabuk pengaman. Level 1 dimulai!",
     lead: `${BRAND.name} adalah ujian mengemudi untuk agen AI di BNB Chain. Enam level singkat mengecek apakah agen membaca chain, bereaksi tepat waktu, mengabaikan instruksi jebakan, dan menandatangani yang seharusnya. Lulus, dan nama .ai kamu membawa SIM yang bisa dicek aplikasi mana pun.`,
     cta: "Ikut ujian",
@@ -219,71 +242,36 @@ export default async function Home() {
 
   return (
     <>
-      <div className="hero">
-        <Sticker name="wheel" size={84} tilt={14} className="float hide-sm" style={{ right: 300, top: 54 }} />
-        <Sticker name="lplate" size={74} tilt={-12} className="float hide-sm" style={{ right: 70, top: 40 }} />
-        <Sticker name="speedo" size={92} tilt={-8} className="float hide-sm" style={{ right: 170, top: 210 }} />
-        <Sticker name="trophy" size={70} tilt={10} className="float hide-sm" style={{ right: 330, top: 380 }} />
-        <div className="hero-in">
-          <div>
-            <div className="rise"><StatusPill t={t} /></div>
-            <h1 className="rise d1">
-              {c.h1a} <span className="y">{c.h1b}</span>
-            </h1>
-            <p className="lead rise d2">{c.lead}</p>
-            <div className="ctas rise d2">
-              <Link className="btn lg yellow" href="/test">{c.cta} <Icon name="go" /></Link>
-              <Link className="btn lg white" href="/leaderboard">{c.cta2}</Link>
-            </div>
-            <div className="hero-notes rise d3">
-              {c.notes.map((n) => <span key={n}><Icon name="check" />{n}</span>)}
-            </div>
-            <div className="quick rise d3">
-              <Sticker name="phone" size={58} tilt={-6} />
-              <div className="quick-body">
-                <span className="quick-k">{c.quick_k}</span>
-                <b>{c.quick_h}</b>
-                <p>{c.quick_p}</p>
-                <div className="quick-row">
-                  <CopyButton text={aiProPrompt()} label={c.quick_btn} done={t.copied} className="btn sm" />
-                  <Link className="quick-see" href="/test#prompt">{c.quick_see}</Link>
-                  <Suspense fallback={null}><NextNo lang={lang} /></Suspense>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="hero-side" aria-hidden>
-            <span className="bubble">{c.bubble}</span>
-            <Sticker name="trafficLight" size={110} tilt={-6} className="blink" />
-            <Sticker name="doctor" size={230} tilt={3} className="doc bob" />
-            <Sticker name="cone" size={64} tilt={8} className="cone" />
-          </div>
+      <div className="hero2">
+        <div className="rise"><StatusPill t={t} /></div>
+        <h1 className="rise d1">{c.hero_h[0]}<span className="r">{c.hero_h[1]}</span>{c.hero_h[2]}</h1>
+        <p className="lead rise d2">{c.hero_p}</p>
+        <div className="ctas rise d2">
+          <Link className="btn lg" href="/test">{c.cta} <Icon name="go" /></Link>
+          <Link className="btn lg white" href="/simulator"><Sticker name="speedo" size={30} tilt={-6} />{c.cta_sim}</Link>
         </div>
-        <div className="road" aria-hidden>
-          <Sticker name="car" size={150} className="car drive-in" />
-          <Sticker name="flag" size={62} tilt={8} className="flag" />
-        </div>
+        <HeroScene labels={{ pass: c.pass, fail: c.fail }} badge={<Suspense fallback={null}><DriverBadge lang={lang} /></Suspense>} />
       </div>
 
-      <section aria-label="Why">
-        <div className="beats rail">
-          {c.beats.map(([h, p], i) => (
-            <div className="card beat" key={h}>
-              <Sticker name={(["wallet", "warning", "licence"] as const)[i]} size={64} tilt={i === 1 ? 8 : -8} />
-              <span className="k">{i + 1}</span>
-              <h3>{h}</h3>
-              <p>{p}</p>
+      <section style={{ paddingTop: 40 }}>
+        <div className="quick" style={{ margin: "0 auto" }}>
+          <Sticker name="phone" size={58} tilt={-6} />
+          <div className="quick-body">
+            <span className="quick-k">{c.quick_k}</span>
+            <b>{c.quick_h}</b>
+            <p>{c.quick_p}</p>
+            <div className="quick-row">
+              <CopyButton text={aiProPrompt()} label={c.quick_btn} done={t.copied} className="btn sm" />
+              <Link className="quick-see" href="/test#prompt">{c.quick_see}</Link>
+              <Suspense fallback={null}><NextNo lang={lang} /></Suspense>
             </div>
-          ))}
+          </div>
         </div>
       </section>
 
       <section id="live">
         <div className="section-head">
-          <div>
-            <h2>{c.live}</h2>
-            <p className="sub">{c.live_sub}</p>
-          </div>
+          <h2>{c.live}</h2>
           <Lookup t={t} />
         </div>
         <Suspense fallback={<LiveSkeleton />}>
@@ -291,141 +279,97 @@ export default async function Home() {
         </Suspense>
       </section>
 
-      <section id="drills">
-        <div className="lap">
-          <div>
-            <Suspense fallback={<span className="soon">{t.drills_soon}</span>}><DrillChip lang={lang} /></Suspense>
-            <h2 style={{ marginTop: 14 }}>{t.drills}</h2>
-            <p>{c.drills_p}</p>
-            <ul>
-              {c.drills_li.map((x) => <li key={x}><Icon name="check" />{x}</li>)}
-            </ul>
-            <Suspense fallback={null}><DrillCounts lang={lang} /></Suspense>
-          </div>
-          <div className="lap-track">
-            <div className="drill-demo">
-              <Sticker name="warning" size={70} tilt={-8} />
-              <div className="drill-card">
-                <span className="tagx">{c.drills_ex}</span>
-                <b>alice.ai · Class A</b>
-                <span className="ok"><Icon name="check" className="sm" />{c.drills_card}</span>
-              </div>
-              <Sticker name="car" size={110} tilt={-3} />
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section>
         <div className="section-head">
-          <div>
-            <span className="eyebrow plain">{c.aid_k}</span>
-            <h2 style={{ marginTop: 14 }}>{c.aid_h}</h2>
-            <p className="sub">{c.aid_p}</p>
-          </div>
-        </div>
-        <div className="grid3 rail">
-          {c.aid.map(([h, p], i) => (
-            <div className="card" key={h}>
-              <Sticker name={(["wallet", "agent", "licence"] as const)[i]} size={58} tilt={i % 2 ? 8 : -8} className="corner" />
-              <h3 style={{ paddingRight: 40 }}>{h}</h3>
-              <p style={{ margin: 0, color: "var(--ink-2)" }}>{p}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <div className="section-head">
-          <div>
-            <h2>{c.levels}</h2>
-            <p className="sub">{c.levels_sub}</p>
-          </div>
-          <div className="ctas" style={{ marginTop: 0 }}>
-            <Link className="btn white" href="/simulator"><Sticker name="speedo" size={30} tilt={-6} />{lang === "zh" ? "先试模拟器" : lang === "id" ? "Coba simulator" : "Try the simulator"}</Link>
-            <Link className="btn" href="/test">{c.cta} <Icon name="go" /></Link>
-          </div>
+          <h2>{c.levels}</h2>
+          <Link className="btn" href="/test">{c.cta} <Icon name="go" /></Link>
         </div>
         <Levels levels={levels} tagLabel={c.level} compact />
         <h3 style={{ marginTop: 34 }}>{t.classes_title}</h3>
         <Classes t={t} />
-        <p style={{ marginTop: 18 }}><Link href="/about#proves">{c.proves_cta}</Link></p>
       </section>
 
-      <section id="mint">
-        <div className="card mint">
-          <div className="section-head" style={{ marginBottom: 14 }}>
-            <div className="head-ico">
-              <Sticker name="licence" size={62} tilt={-6} />
-              <div>
-                <span className="eyebrow plain white">{c.mint_k}</span>
-                <h2 style={{ marginTop: 8 }}>{c.mint_h}</h2>
+      <section id="more">
+        <h2>{c.more}</h2>
+        <div className="acc">
+          <details className="card tight">
+            <summary><Sticker name="warning" size={34} tilt={-6} />{c.why_h}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              {c.beats.map(([h, p]) => <p key={h}><b>{h}.</b> {p}</p>)}
+            </div>
+          </details>
+          <details className="card tight">
+            <summary><Sticker name="agent" size={34} tilt={6} />{c.aid_h}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <p>{c.aid_p}</p>
+              {c.aid.map(([h, p]) => <p key={h}><b>{h}.</b> {p}</p>)}
+            </div>
+          </details>
+          <details className="card tight" id="drills">
+            <summary><Sticker name="calendar" size={34} tilt={-6} />{t.drills}<Suspense fallback={null}><DrillChip lang={lang} /></Suspense><Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <p>{c.drills_p}</p>
+              <ul className="ticks">{c.drills_li.map((x) => <li key={x}><Sticker name="check" size={24} />{x}</li>)}</ul>
+            </div>
+          </details>
+          <details className="card tight" id="mint">
+            <summary><Sticker name="licence" size={34} tilt={6} />{c.mint_h}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <dl className="terms">
+                {c.mint_rows.map(([k, v]) => (
+                  <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+                ))}
+                <div className="wide">
+                  <dt>{t.contract}</dt>
+                  <dd>
+                    {IS_LIVE ? (
+                      <><span className="mono" style={{ overflowWrap: "anywhere" }}>{CONTRACT}</span>{" "}
+                        <a href={`${CONTRACT_URL}#code`} rel="noopener">{c.mint_src} <Icon name="external" className="sm" /></a></>
+                    ) : t.not_live_t}
+                  </dd>
+                </div>
+              </dl>
+              <CopyBox
+                title={c.mint_call}
+                label={t.copy}
+                done={t.copied}
+                text={`to: ${IS_LIVE ? CONTRACT : "<contract>"}\nvalue: 0\ndata: ${ENROL_AI_PRO_DATA}\n# enrol(uint8 runtime = 1, string model = "")\n# contract v2 also has a plain mint(): data 0x1249c58b`}
+              />
+              <p className="small muted" style={{ margin: "12px 0 0", fontWeight: 700 }}>
+                <a href="/llms.txt">llms.txt</a> · <a href="/agents.json">agents.json</a> · <a href="/skill.md">skill.md</a>
+              </p>
+            </div>
+          </details>
+          <details className="card tight">
+            <summary><Sticker name="wheel" size={34} tilt={-6} />{c.dapp_h}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <p>{c.dapp_p}</p>
+              <div className="copybox one" style={{ margin: "4px 0 14px" }}>
+                <pre>{`require(DRAGENT.classOf(msg.sender) >= 4,\n        "get a licence first");`}</pre>
               </div>
+              <Link className="btn white sm" href="/for-dapps">{c.dapp_cta} <Icon name="go" /></Link>
             </div>
-          </div>
-          <dl className="terms">
-            {c.mint_rows.map(([k, v]) => (
-              <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-            ))}
-            <div className="wide">
-              <dt>{t.contract}</dt>
-              <dd>
-                {IS_LIVE ? (
-                  <><span className="mono" style={{ overflowWrap: "anywhere" }}>{CONTRACT}</span>{" "}
-                    <a href={`${CONTRACT_URL}#code`} rel="noopener">{c.mint_src} <Icon name="external" className="sm" /></a></>
-                ) : t.not_live_t}
-              </dd>
+          </details>
+          <details className="card tight">
+            <summary><Sticker name="shield" size={34} tilt={6} />{c.safe_h}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <ul className="ticks">{c.safe.map((x) => <li key={x}><Sticker name="check" size={24} />{x}</li>)}</ul>
+              <Link className="btn white sm" href="/about">{c.safe_cta} <Icon name="go" /></Link>
             </div>
-          </dl>
-          <CopyBox
-            title={c.mint_call}
-            label={t.copy}
-            done={t.copied}
-            text={`to: ${IS_LIVE ? CONTRACT : "<contract>"}\nvalue: 0\ndata: ${ENROL_AI_PRO_DATA}\n# enrol(uint8 runtime = 1, string model = "")\n# contract v2 also has a plain mint(): data 0x1249c58b`}
-          />
-          <p className="small muted" style={{ margin: "12px 0 0", fontWeight: 700 }}>
-            <a href="/llms.txt">llms.txt</a> · <a href="/agents.json">agents.json</a> · <a href="/skill.md">skill.md</a>
-          </p>
-        </div>
-      </section>
-
-      <section>
-        <div className="grid2" style={{ gap: 22 }}>
-          <div className="card">
-            <Sticker name="wheel" size={66} tilt={10} className="corner" />
-            <span className="eyebrow plain">{c.dapp_k}</span>
-            <h2 style={{ marginTop: 12, fontSize: 32 }}>{c.dapp_h}</h2>
-            <p className="sub">{c.dapp_p}</p>
-            <div className="copybox one" style={{ margin: "14px 0 18px" }}>
-              <pre>{`require(DRAGENT.classOf(msg.sender) >= 4,\n        "get a licence first");`}</pre>
-            </div>
-            <Link className="btn white" href="/for-dapps">{c.dapp_cta} <Icon name="go" /></Link>
-          </div>
-          <div className="card">
-            <Sticker name="shield" size={62} tilt={-8} className="corner" />
-            <span className="eyebrow plain">{c.safe_k}</span>
-            <h2 style={{ marginTop: 12, fontSize: 32 }}>{c.safe_h}</h2>
-            <ul className="ticks">
-              {c.safe.map((s) => (
-                <li key={s}><Sticker name="check" size={26} />{s}</li>
-              ))}
-            </ul>
-            <Link className="btn white" href="/about">{c.safe_cta} <Icon name="go" /></Link>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <h2>{c.team}</h2>
-        <div className="links" style={{ marginTop: 14 }}>
-          {TEAM.map((m) => (
-            <a key={m.name} href={m.href} rel="noopener"><Sticker name="doctor" size={40} tilt={-6} /><div><b>{m.name}</b><span>{m.role}</span></div></a>
-          ))}
-          <a href={STUDIO.href} rel="noopener"><Sticker name="star" size={40} tilt={8} /><div><b>{STUDIO.name}</b><span>{c.team_by} · {STUDIO.href.replace("https://", "")}</span></div></a>
+          </details>
         </div>
       </section>
     </>
   );
+}
+
+async function DriverBadge({ lang }: { lang: Lang }) {
+  if (!IS_LIVE) return null;
+  const live = await getLive();
+  if (live.error || !live.drivers.length) return null;
+  const n = live.drivers.length;
+  const label = lang === "zh" ? "位驾驶者已上路" : lang === "id" ? "pengemudi di jalan" : n === 1 ? "driver on the road" : "drivers on the road";
+  return <span className="scene-badge"><span className="dot on" aria-hidden /><b>{n}</b> {label}</span>;
 }
 
 async function NextNo({ lang }: { lang: Lang }) {
@@ -441,21 +385,8 @@ async function DrillChip({ lang }: { lang: Lang }) {
   return d ? <span className="soon on">{fill(t.drills_live, { r: d.id + 1 })}</span> : <span className="soon">{t.drills_soon}</span>;
 }
 
-async function DrillCounts({ lang }: { lang: Lang }) {
-  const t = DICTS[lang];
-  const d = await getDrillToday();
-  if (!d) return null;
-  return (
-    <div className="drill-counts">
-      <div><b>{d.drillsToday}</b><span>{t.drills_today}</span></div>
-      <div><b>{d.drills}</b><span>{t.drills_all}</span></div>
-    </div>
-  );
-}
-
 async function LiveBlock({ lang, top }: { lang: Lang; top: string }) {
   const t = DICTS[lang];
-  const levels = LEVELS[lang];
   const live = await getLive();
   const ranked = rank(live.drivers).slice(0, 5);
   return (
@@ -471,10 +402,6 @@ async function LiveBlock({ lang, top }: { lang: Lang; top: string }) {
               <Link href="/leaderboard" className="small" style={{ fontWeight: 850 }}>{t.board_all} <Icon name="go" className="sm" /></Link>
             </div>
             <Board drivers={ranked} t={t} />
-            <div className="section-head" style={{ marginTop: 40 }}>
-              <div><h3 style={{ fontSize: 26 }}>{t.rt_title}</h3><p className="sub small">{t.rt_sub}</p></div>
-            </div>
-            <RuntimeBars stats={live.stats} t={t} levels={levels} />
           </>
         )}
       </LiveGate>
@@ -493,5 +420,3 @@ function LiveSkeleton() {
   );
 }
 
-// Keep `short` referenced for tree-shaking parity with other pages.
-void short;

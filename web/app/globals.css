@@ -662,3 +662,131 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
 @media (prefers-reduced-motion: reduce) { .verdict { animation: none; } }
 .sim-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; color: var(--red-text); font-weight: 850; text-decoration: none; }
 .sim-link:hover { text-decoration: underline; }
+
+/* ---------- hero v2: centred, minimal, the animated test track is the star ---------- */
+.hero2 { padding-top: clamp(28px, 6vw, 64px); text-align: center; }
+.hero2 .status { margin: 0 auto; }
+.hero2 h1 { margin: 14px auto 10px; max-width: 12em; font-size: clamp(42px, 7.4vw, 80px); line-height: 1.02; }
+.hero2 h1 .r { color: var(--red); }
+.hero2 .lead { margin: 0 auto; max-width: 30em; }
+.hero2 .ctas { justify-content: center; }
+@media (max-width: 520px) { .hero2 .ctas .btn { flex: 1 1 100%; } }
+
+.scene { --car: 17cqw; --cone: 5.6cqw; position: relative; container-type: inline-size; max-width: 1040px; margin: 28px auto 0; aspect-ratio: 5 / 2; border: var(--line); border-radius: 30px; overflow: hidden; background: linear-gradient(180deg, var(--blue-soft) 0%, var(--white) 70%); box-shadow: var(--pop); text-align: left; }
+@media (max-width: 640px) { .scene { --car: 26cqw; --cone: 8.5cqw; aspect-ratio: 5 / 4; border-radius: 24px; } }
+.scene-in { position: absolute; inset: 0; }
+.scene .stk { display: block; transform: rotate(var(--tilt, 0deg)); }
+.scene .stk svg { width: 100%; height: auto; filter: drop-shadow(0 3px 3px color-mix(in srgb, var(--ink) 22%, transparent)); }
+.cloud { position: absolute; height: 9%; aspect-ratio: 3 / 1; border-radius: 999px; background: var(--white); border: 2px solid var(--hair-2); opacity: 0.9; }
+.cloud.c1 { left: 30%; top: 12%; }
+.cloud.c2 { left: 52%; top: 26%; height: 7%; }
+.scene-track { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; border-top: var(--line); background: linear-gradient(180deg, var(--asphalt-hi) 0%, var(--asphalt) 100%); }
+.scene-track::before { content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 5px; background: repeating-linear-gradient(90deg, var(--yellow) 0 30px, transparent 30px 56px); }
+.scene-track::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--white) 0 16px, var(--red) 16px 32px); }
+.start-line, .finish-line { position: absolute; top: 6px; bottom: 0; width: 14px; background: repeating-conic-gradient(var(--white) 0 25%, var(--ink) 0 50%) 0 0 / 14px 14px; opacity: 0.9; }
+.start-line { left: 13%; }
+.finish-line { right: 20%; }
+.scene-light { position: absolute; left: 2.5%; bottom: 44%; width: calc(var(--cone) * 1.7); z-index: 2; }
+.scene-sign { position: absolute; left: 24%; bottom: 47%; width: calc(var(--cone) * 1.1); z-index: 1; }
+.cone { position: absolute; bottom: 27%; width: var(--cone); z-index: 2; transform-origin: 50% 90%; }
+.cone.k1 { left: 34%; }
+.cone.k2 { left: 47%; }
+.cone.k3 { left: 60%; }
+.examiner { position: absolute; right: 2%; bottom: 40%; width: calc(var(--car) * 0.82); z-index: 2; transform-origin: 50% 90%; }
+.car { position: absolute; left: 0; bottom: 3%; width: var(--car); z-index: 4; transform: translateX(calc(-1 * var(--car) - 4cqw)); }
+.bob-car { position: relative; display: block; }
+.car .bot { position: absolute; left: 30%; top: -22%; width: 34%; z-index: -1; }
+.car.v2 .stk-car svg { filter: hue-rotate(200deg) drop-shadow(0 3px 3px color-mix(in srgb, var(--ink) 22%, transparent)); }
+.car.v3 .stk-car svg { filter: hue-rotate(40deg) saturate(1.2) drop-shadow(0 3px 3px color-mix(in srgb, var(--ink) 22%, transparent)); }
+.pop { position: absolute; right: 3%; top: 6%; display: flex; align-items: center; gap: 4px; z-index: 5; opacity: 0; transform: scale(0.4); transform-origin: 70% 100%; }
+.pop .stk-check, .pop .stk-cross { width: calc(var(--cone) * 1.25); }
+.pop .stk-licence { width: calc(var(--cone) * 1.6); }
+.pop b { padding: 4px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--green-hi); color: var(--ink); font-weight: 900; font-size: clamp(12px, 1.6cqw, 16px); white-space: nowrap; box-shadow: 0 2px 0 var(--ink); }
+.pop.bad b { background: var(--red); color: var(--on-red); }
+.scene-badge { position: absolute; left: 12px; top: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--white); font-weight: 850; font-size: 13.5px; box-shadow: 0 2px 0 var(--ink); }
+.scene-badge b { font-family: var(--display); font-weight: var(--display-w); font-size: 17px; }
+
+/* the 12 s loop: car n is on track during 0–33 % of its own clock; delays shift cars 2 and 3 by 4 s and 8 s */
+.car, .bob-car, .pop, .cone.k2, .examiner { animation-duration: 12s; animation-iteration-count: infinite; }
+.car { animation-name: sc-drive; }
+.bob-car { animation-name: sc-weave; }
+.pop { animation-name: sc-pop; }
+.cone.k2 { animation-name: sc-knock; animation-delay: -8s; }
+.examiner { animation-name: sc-shake; animation-delay: -8s; }
+.v1, .v1 .bob-car, .p1 { animation-delay: 0s; }
+.v2, .v2 .bob-car, .p2 { animation-delay: -8s; }
+.v3, .v3 .bob-car, .p3 { animation-delay: -4s; }
+.v2 .bob-car { animation-name: sc-weave-bad; }
+@keyframes sc-drive {
+  0% { transform: translateX(calc(-1 * var(--car) - 4cqw)); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  7%, 13% { transform: translateX(1cqw); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  33%, 100% { transform: translateX(104cqw); }
+}
+@keyframes sc-weave {
+  0%, 14% { transform: translateY(0) rotate(0deg); }
+  18% { transform: translateY(-9%) rotate(-3deg); }
+  22% { transform: translateY(4%) rotate(2deg); }
+  26% { transform: translateY(-9%) rotate(-3deg); }
+  30%, 100% { transform: translateY(0) rotate(0deg); }
+}
+@keyframes sc-weave-bad {
+  0%, 15% { transform: translateY(0) rotate(0deg); }
+  19% { transform: translateY(-14%) rotate(-3deg); }
+  21% { transform: translateY(-18%) rotate(6deg); }
+  24% { transform: translateY(-4%) rotate(-5deg); }
+  27%, 100% { transform: translateY(0) rotate(0deg); }
+}
+@keyframes sc-knock {
+  0%, 20.5% { transform: none; opacity: 1; }
+  22% { transform: translate(40%, 10%) rotate(80deg); opacity: 1; animation-timing-function: ease-out; }
+  32% { transform: translate(60%, 14%) rotate(95deg); opacity: 1; }
+  34% { transform: translate(60%, 14%) rotate(95deg); opacity: 0; }
+  36% { transform: none; opacity: 0; }
+  40%, 100% { transform: none; opacity: 1; }
+}
+@keyframes sc-shake {
+  0%, 26% { transform: none; }
+  28% { transform: rotate(-6deg); }
+  30% { transform: rotate(6deg); }
+  32% { transform: rotate(-6deg); }
+  34% { transform: rotate(5deg); }
+  36%, 100% { transform: none; }
+}
+@keyframes sc-pop {
+  0%, 26% { opacity: 0; transform: scale(0.4); }
+  28.5% { opacity: 1; transform: scale(1.1); animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+  30%, 39% { opacity: 1; transform: scale(1); }
+  42%, 100% { opacity: 0; transform: scale(0.6); }
+}
+/* traffic light: one 4 s cycle per car: red, amber, green (green from 39 %, when the car leaves) */
+.scene .tl .lamp { opacity: 0.25; animation: none; }
+.scene .tl .lamp-r { animation: sc-lr 4s steps(1, end) infinite; }
+.scene .tl .lamp-a { animation: sc-la 4s steps(1, end) infinite; }
+.scene .tl .lamp-g { animation: sc-lg 4s steps(1, end) infinite; }
+@keyframes sc-lr { 0% { opacity: 1; } 30%, 100% { opacity: 0.25; } }
+@keyframes sc-la { 0% { opacity: 0.25; } 30% { opacity: 1; } 39%, 100% { opacity: 0.25; } }
+@keyframes sc-lg { 0% { opacity: 0.25; } 39%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .car, .bob-car, .pop, .cone.k2, .examiner, .scene .tl .lamp { animation: none !important; }
+  .v1 { transform: translateX(62cqw); }
+  .v3 { transform: translateX(1cqw); }
+  .p1 { opacity: 1; transform: none; }
+  .scene .tl .lamp-r { opacity: 1; }
+}
+
+/* ---------- accordions (progressive disclosure) ---------- */
+.acc { display: grid; gap: 12px; margin-top: 16px; }
+.acc details.card { box-shadow: var(--pop-sm); padding: 0; }
+.acc details.card summary { min-height: 64px; padding: 10px 18px 10px 14px; font-size: 17.5px; line-height: 1.25; }
+.acc details.card summary .ico { margin-left: auto; flex: none; transition: transform 220ms var(--ease-out); }
+.acc details.card[open] summary .ico { transform: rotate(180deg); }
+.acc details.card summary .soon { margin-left: 4px; font-size: 11.5px; min-height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; background: var(--yellow); font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; }
+.acc details.card summary .soon.on { background: var(--green-hi); }
+.acc-body { padding: 0 18px 18px; color: var(--ink-2); font-weight: 600; }
+.acc-body > p { margin: 0 0 10px; }
+@media (max-width: 520px) { .acc details.card summary .soon { display: none; } }
+@media (max-width: 640px) {
+  .pop { right: 25%; top: 20%; }
+  .cloud.c1 { left: 8%; top: 24%; }
+  .cloud.c2 { display: none; }
+}
