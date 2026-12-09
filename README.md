@@ -34,6 +34,7 @@ contract can read it with one call.
    registry and real holders `bnbpro.ai` / `windleaf.ai`). `scripts/e2e-fork.sh` drives the whole exam on a local
    mainnet fork through the skill helper, including the traps.
 6. **Check the red lines:** [table below](#hackathon-red-lines). Nothing in Dr. Agent moves or holds funds.
+7. **See the on-chain proof:** [`docs/proof/README.md`](docs/proof/README.md): deploy txs, Sourcify exact_match, live numbers, and the independent agent run (`niansxx`, levels 1-5 + a drill) with every tx hash.
 
 ## How Agent ID is used
 
