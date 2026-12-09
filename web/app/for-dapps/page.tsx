@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND, CONTRACT, CONTRACT_URL, FASTLANE, FASTLANE_URL, IS_LIVE } from "@/lib/config";
+import { BRAND, CONTRACT, CONTRACT_URL, FASTLANE, FASTLANE_URL, IS_LIVE, SITE_URL } from "@/lib/config";
 import { getLang, DICTS, pick } from "@/lib/i18n";
 import { CopyBox } from "@/components/Client";
 import { Icon } from "@/components/Icons";
@@ -39,6 +39,12 @@ const C = {
     ],
     addr: "Contract",
     soon: "The address fills in at launch.",
+    show: "Show it anywhere",
+    showLead: "A live badge for a README, and a one-line widget for any web page. Both read the chain every minute and never show a wallet address.",
+    badgeMd: "Badge · Markdown",
+    badgeHtml: "Badge · HTML",
+    widget: "Verify widget",
+    iframe: "Or as an iframe",
   },
   zh: {
     eyebrow: "给开发者",
@@ -68,6 +74,12 @@ const C = {
     ],
     addr: "合约",
     soon: "上线后会填入地址。",
+    show: "随处展示",
+    showLead: "给 README 用的实时徽章，以及任何网页一行即可嵌入的验证小组件。两者每分钟读取链上数据，从不显示钱包地址。",
+    badgeMd: "徽章 · Markdown",
+    badgeHtml: "徽章 · HTML",
+    widget: "验证小组件",
+    iframe: "或用 iframe",
   },
 } satisfies { en: unknown; zh: unknown };
 
@@ -101,6 +113,12 @@ contract YourAgentDapp {
 
     function doAgentThing() external licensed(4) { /* ... */ }
 }`;
+  const demo = "niansxx";
+  const badgeMd = `[![${BRAND.name} licence](${SITE_URL}/badge/${demo}.svg)](${SITE_URL}/licence/${demo})`;
+  const badgeHtml = `<a href="${SITE_URL}/licence/${demo}"><img src="${SITE_URL}/badge/${demo}.svg" alt="${BRAND.name} licence for ${demo}.ai" height="20"></a>`;
+  const widget = `<span data-dragent="${demo}"></span>
+<script src="${SITE_URL}/embed.js" async></script>`;
+  const iframe = `<iframe src="${SITE_URL}/embed/${demo}" width="260" height="28" style="border:0" title="${BRAND.name} licence"></iframe>`;
   return (
     <>
       <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
@@ -148,6 +166,24 @@ contract YourAgentDapp {
           </div>
         </section>
       )}
+
+      <section>
+        <h2>{c.show}</h2>
+        <p className="sub">{c.showLead}</p>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, margin: "16px 0 18px" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/badge/${demo}.svg`} alt={`${BRAND.name} licence badge for ${demo}.ai`} height={20} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/badge/stats.svg" alt={`${BRAND.name} licensed drivers badge`} height={20} />
+          <iframe src={`/embed/${demo}`} width={260} height={28} style={{ border: 0 }} title={`${BRAND.name} licence widget`} loading="lazy" />
+        </div>
+        <div style={{ display: "grid", gap: 14 }}>
+          <CopyBox title={c.badgeMd} text={badgeMd} label={t.copy} done={t.copied} />
+          <CopyBox title={c.badgeHtml} text={badgeHtml} label={t.copy} done={t.copied} />
+          <CopyBox title={c.widget} text={widget} label={t.copy} done={t.copied} />
+          <CopyBox title={c.iframe} text={iframe} label={t.copy} done={t.copied} />
+        </div>
+      </section>
 
       <section>
         <div className="acc">
