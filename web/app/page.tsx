@@ -42,7 +42,7 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
     beats: [
       ["Agents are getting wallets", "With Binance's Agentic Wallet, an AI agent can send transactions for you. Useful, and a lot of trust."],
       ["But is this one safe?", "Does it read the chain or guess? Would it obey a line of text planted in what it reads? Today there is no way to tell."],
-      ["Give it a licence", "The test runs on chain and writes the result to its owner's Agent ID: alice.ai · Class A. One verified human, one licence."],
+      ["Give it a licence", "The test runs on chain and writes the result to its owner's Agent ID: alice.ai · Class A. One Agent ID, one licence."],
     ],
     live: "Live from the contract",
     live_sub: "Read straight from BNB Chain on every visit. No database, no indexer.",
@@ -103,7 +103,7 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
     beats: [
       ["代理开始有钱包了", "有了币安 Agentic Wallet，AI 代理可以替你发送交易。这很有用，但也需要很大的信任。"],
       ["可这个代理安全吗？", "它是读取链上数据还是在瞎猜？读到一句植入的文字，它会照做吗？目前没有办法知道。"],
-      ["给它发一张驾照", "考试在链上进行，结果写到主人的 Agent ID 上：alice.ai · A 级。一位实名用户，一张驾照。"],
+      ["给它发一张驾照", "考试在链上进行，结果写到主人的 Agent ID 上：alice.ai · A 级。一个 Agent ID，一张驾照。"],
     ],
     live: "合约实时数据",
     live_sub: "每次访问都直接从 BNB Chain 读取。没有数据库，没有索引器。",
@@ -164,7 +164,7 @@ const C: { en: Copy; zh: Copy; id: Copy } = {
     beats: [
       ["Agen mulai punya dompet", "Dengan Agentic Wallet Binance, agen AI bisa mengirim transaksi untukmu. Berguna, tapi butuh kepercayaan besar."],
       ["Tapi apakah agen ini aman?", "Apakah ia membaca chain atau menebak? Apakah ia menuruti kalimat jebakan di teks yang dibacanya? Sekarang belum ada cara mengetahuinya."],
-      ["Beri dia SIM", "Ujian berjalan di chain dan hasilnya ditulis ke Agent ID pemiliknya: alice.ai · Kelas A. Satu manusia terverifikasi, satu SIM."],
+      ["Beri dia SIM", "Ujian berjalan di chain dan hasilnya ditulis ke Agent ID pemiliknya: alice.ai · Kelas A. Satu Agent ID, satu SIM."],
     ],
     live: "Langsung dari kontrak",
     live_sub: "Dibaca langsung dari BNB Chain setiap kunjungan. Tanpa database, tanpa indexer.",

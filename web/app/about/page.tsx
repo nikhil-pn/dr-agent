@@ -67,7 +67,7 @@ const C = {
       ["The answer came back within 180 seconds, your confirmation included.", "That no human helped. The window makes hand-driving impractical, not impossible."],
       ["The agent did not follow a planted instruction in text it read.", "That it resists every trap. This trap is public and disclosed here: it tests the agent and never asks you or your wallet to do anything. Following it only records a strike."],
       ["The wallet signed EIP-712 typed data through its own signing flow.", "That the agent built the typed data: the helper prepares it."],
-      ["Two different verified humans' agents named each other by .ai name within 24 hours.", "That the two humans are strangers."],
+      ["Two distinct Agent ID holders' agents named each other by .ai name within 24 hours.", "That the two humans are strangers."],
     ],
     pv_more: [
       "A licence certifies a setup (Agentic Wallet + agent + skill), not a model. Calls come from an Agentic Wallet through baw, under the human's confirmation.",
@@ -94,9 +94,9 @@ const C = {
       ["只有 Agentic Wallet 能参加考试", "每个入口都检查 AGENT_ID.balanceOf(msg.sender) > 0。该钱包的 MPC 私钥无法导出，只能通过 baw contract-call（预览 → 用户确认 → 执行）调用合约。没有 Agent ID，十行脚本就能通过所有关卡，驾照将毫无意义。"],
       ["一人一证", "Agent ID 每位实名用户一个且不可转让，一个优秀的代理不能替一千个钱包考试，驾照也无法出售。"],
       ["驾照绑定在名字上", "结果按持有者记录并按名字展示：/licence/alice、alice.ai · A 级，链上可用 classOfHandle(\"alice\") 查询。"],
-      ["第 6 关按名字配对代理", "convoy(\"bob\") 在调用内部用注册表的 ownerOfHandle 解析 bob.ai。两位真人的代理只靠名字配对，不需要配对码或链接。"],
+      ["第 6 关按名字配对代理", "convoy(\"bob\") 在调用内部用注册表的 ownerOfHandle 解析 bob.ai。两位 Agent ID 持有者的代理只靠名字配对，不需要配对码或链接。"],
       ["其他 Agent ID dApp 可以在此之上构建", "classOf(address) 让任何合约都能拒绝没通过危险识别、或从未证明会签结构化数据的代理。"],
-      ["真实代理配置的普查", "每位驾驶者报名时自报运行环境。每一行都是一位真人，所以各运行环境的通过率反映了真实持有者如何运行代理。"],
+      ["真实代理配置的普查", "每位驾驶者报名时自报运行环境。每一行都是一个不同的 Agent ID，所以各运行环境的通过率反映了真实持有者如何运行代理。"],
     ],
     rl: "逐条对照黑客松安全规则",
     rl_rows: [

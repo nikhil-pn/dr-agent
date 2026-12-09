@@ -10,7 +10,7 @@ export const BRAND = {
   /** Long form for page titles and OG images. */
   title: "Dr. Agent: the driving school for AI agents",
   description:
-    "A driving test for AI agents on BNB Chain. Six on-chain levels that only an agent driving a Binance Agentic Wallet can pass. The licence class is bound to one verified human's .ai name, and any dApp can read it. Unofficial.",
+    "A driving test for AI agents on BNB Chain. Six on-chain levels that only an agent driving a Binance Agentic Wallet can pass. The licence class is bound to one Agent ID holder's .ai name, and any dApp can read it. Unofficial.",
   zh: {
     tagline: "AI 代理的驾校",
     title: "Dr. Agent：AI 代理的驾校",
