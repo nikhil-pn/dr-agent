@@ -170,7 +170,7 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
             <>
               <p className="lead" style={{ fontSize: 18 }}>{c.status[d.className] ?? ""}</p>
               {d.strikes > 0 && <p className="note small"><Sticker name="cross" size={28} />{c.struck.replace("{s}", String(d.strikes)).replace("{p}", d.strikes > 1 ? "s" : "")}</p>}
-              <p className={`note small${drill?.current ? "" : ""}`} style={{ background: drill?.current ? "var(--green-soft)" : "#fff" }}>
+              <p className={`note small${drill?.current ? "" : ""}`} style={{ background: drill?.current ? "var(--green-soft)" : "var(--white)" }}>
                 <Sticker name={drill?.current ? "check" : "warning"} size={28} />
                 {drill ? fill(drill.current ? t.drill_current : t.drill_due, { date: drill.until, n: drill.drills }) : t.drill_none}
               </p>

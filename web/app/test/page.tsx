@@ -259,7 +259,7 @@ async function Progress({ lang, h }: { lang: Lang; h: string }) {
       <div className="dots" role="img" aria-label={`${d.levels.length} of 6 levels`} style={{ gap: 6, marginBottom: 18 }}>
         {[1, 2, 3, 4, 5, 6].map((l) => (
           <span key={l} className={`badge${d.levels.includes(l) ? "" : " none"}`}
-            style={d.levels.includes(l) ? { background: "#2bd665" } : undefined}>{l}</span>
+            style={d.levels.includes(l) ? { background: "var(--green-hi)" } : undefined}>{l}</span>
         ))}
       </div>
       {incoming.length > 0 && (

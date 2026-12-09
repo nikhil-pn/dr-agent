@@ -63,7 +63,7 @@ export async function Footer() {
             <Sticker name="doctor" size={48} tilt={-6} />
             {BRAND.name}
           </Link>
-          <p style={{ color: "#fff", fontWeight: 800, marginTop: 8 }}>{b.title}</p>
+          <p style={{ color: "var(--white)", fontWeight: 800, marginTop: 8 }}>{b.title}</p>
           <p>{t.footer}</p>
           <p className="tiny">{t.footer_built}</p>
         </div>

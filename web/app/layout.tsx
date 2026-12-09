@@ -4,6 +4,7 @@ import "./globals.css";
 import { BRAND, SITE_URL } from "@/lib/config";
 import { getLang, LANGS } from "@/lib/i18n";
 import { Nav, Footer } from "@/components/Shell";
+import { THEME, themeCss } from "@/lib/theme";
 
 // Fredoka: rounded, chunky and still clean in long headlines; pairs with the rounded Nunito body. CJK falls back to the system font.
 const display = Fredoka({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display", display: "swap" });
@@ -23,7 +24,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fff7ee",
+  themeColor: THEME.bg,
   colorScheme: "light",
 };
 
@@ -32,6 +33,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const html = LANGS.find((l) => l.code === lang)?.html ?? "en";
   return (
     <html lang={html} className={`${sans.variable} ${display.variable}`}>
+      <head>
+        <style id="theme" dangerouslySetInnerHTML={{ __html: themeCss() }} />
+      </head>
       <body>
         <a href="#main" className="skip">Skip to content</a>
         <Nav />
