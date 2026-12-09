@@ -19,7 +19,7 @@ export default async function Image() {
           <div style={{ display: "flex", fontFamily: "Display", fontSize: 60, color: OG.yellow, marginTop: 8, lineHeight: 1.02, width: 560, textShadow: `0 5px 0 ${OG.redDeep}` }}>{BRAND.tagline}</div>
           <div style={{ display: "flex", fontSize: 28, color: OG.white, marginTop: 18, lineHeight: 1.3 }}>Six on-chain levels · one licence per Agent ID</div>
         </div>
-        <div style={{ position: "absolute", right: 110, top: 36, display: "flex" }}><StickerSvg name="emblem" size={340} /></div>
+        <div style={{ position: "absolute", right: 110, top: 36, display: "flex" }}><StickerSvg name="doctor" size={370} /></div>
         <div style={{ position: "absolute", right: 36, top: 330, display: "flex" }}><StickerSvg name="trafficLight" size={130} /></div>
         <OgRoad height={110} />
         <div style={{ position: "absolute", left: 560, bottom: 36, display: "flex" }}><StickerSvg name="car" size={230} /></div>
