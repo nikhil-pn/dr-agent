@@ -790,3 +790,5 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
   .cloud.c1 { left: 8%; top: 24%; }
   .cloud.c2 { display: none; }
 }
+.acc .levels { margin-top: 8px; }
+.acc .rl > div { box-shadow: none; border-width: 2px; }

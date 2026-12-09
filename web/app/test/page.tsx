@@ -217,18 +217,21 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
       </section>
 
       <section>
-        <h2>{c.levels}</h2>
-        <p className="sub" style={{ marginBottom: 30 }}>{c.levels_sub}</p>
-        <Levels levels={levels} tagLabel={lang === "zh" ? "第" : "Level"} />
+        <div className="acc">
+          <details className="card tight">
+            <summary><Sticker name="flag" size={34} tilt={-6} />{c.levels}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <p style={{ marginBottom: 30 }}>{c.levels_sub}</p>
+              <Levels levels={levels} tagLabel={lang === "zh" ? "第" : "Level"} />
+            </div>
+          </details>
+          {IS_LIVE && (
+            <Suspense fallback={null}>
+              <Brief lang={lang} />
+            </Suspense>
+          )}
+        </div>
       </section>
-
-      {IS_LIVE && (
-        <section>
-          <Suspense fallback={null}>
-            <Brief lang={lang} />
-          </Suspense>
-        </section>
-      )}
     </>
   );
 }
@@ -280,10 +283,12 @@ async function Brief({ lang }: { lang: Lang }) {
   const brief = await getBrief().catch(() => "");
   if (!brief) return null;
   return (
-    <details className="card">
-      <summary><Sticker name="warning" size={44} tilt={-6} />{c.brief}<Icon name="down" className="sm" /></summary>
-      <p className="sub small" style={{ marginTop: 12 }}>{c.brief_sub}</p>
-      <pre>{brief}</pre>
+    <details className="card tight">
+      <summary><Sticker name="warning" size={34} tilt={-6} />{c.brief}<Icon name="down" className="sm" /></summary>
+      <div className="acc-body">
+        <p className="small">{c.brief_sub}</p>
+        <pre>{brief}</pre>
+      </div>
     </details>
   );
 }

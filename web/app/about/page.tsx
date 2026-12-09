@@ -172,24 +172,6 @@ export default async function About() {
         </div>
       </section>
 
-      <section>
-        <h2>{c.aid}</h2>
-        <div className="grid2" style={{ marginTop: 18, gap: 18 }}>
-          {c.aid_rows.map(([h, p]) => (
-            <div className="card" key={h}><h3>{h}</h3><p style={{ margin: 0, color: "var(--ink-2)" }}>{p}</p></div>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2>{c.rl}</h2>
-        <div className="rl" style={{ marginTop: 14 }}>
-          {c.rl_rows.map(([a, b]) => (
-            <div key={a}><Sticker name="check" size={30} /><b>{a}</b><p>{b}</p></div>
-          ))}
-        </div>
-      </section>
-
       <section id="proves">
         <div className="head-ico" style={{ marginBottom: 8 }}>
           <Sticker name="lplate" size={60} tilt={-8} />
@@ -210,28 +192,39 @@ export default async function About() {
         </ul>
       </section>
 
-      <section className="grid2" style={{ alignItems: "start" }}>
-        <div>
-          <h2>{c.owner}</h2>
-          {version === 2 ? (
-            <p className="note"><Sticker name="shield" size={28} />{c.owner_v2}</p>
-          ) : (
-            <>
-              <p className="note">{c.owner_can}</p>
-              <p className="note">{c.owner_cannot}</p>
-            </>
-          )}
-          {IS_LIVE && (
-            <p className="small muted">
-              {t.contract}: <a className="mono" href={`${CONTRACT_URL}#readContract`} rel="noopener" style={{ overflowWrap: "anywhere" }}>{CONTRACT}</a>
-            </p>
-          )}
-        </div>
-        <div>
-          <h2>{c.limits}</h2>
-          <ul className="sub" style={{ paddingLeft: 20, display: "grid", gap: 8 }}>
-            {c.limits_rows.map((x) => <li key={x}>{x}</li>)}
-          </ul>
+      <section>
+        <div className="acc">
+          <details className="card tight">
+            <summary><Sticker name="agent" size={34} tilt={6} />{c.aid}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              {c.aid_rows.map(([h, p]) => <p key={h}><b>{h}.</b> {p}</p>)}
+            </div>
+          </details>
+          <details className="card tight">
+            <summary><Sticker name="check" size={34} />{c.rl}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              {c.rl_rows.map(([a, b]) => <p key={a}><b>{a}.</b> {b}</p>)}
+            </div>
+          </details>
+          <details className="card tight">
+            <summary><Sticker name="shield" size={34} tilt={-6} />{c.owner}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              {version === 2 ? <p>{c.owner_v2}</p> : <><p>{c.owner_can}</p><p>{c.owner_cannot}</p></>}
+              {IS_LIVE && (
+                <p className="small muted">
+                  {t.contract}: <a className="mono" href={`${CONTRACT_URL}#readContract`} rel="noopener" style={{ overflowWrap: "anywhere" }}>{CONTRACT}</a>
+                </p>
+              )}
+            </div>
+          </details>
+          <details className="card tight">
+            <summary><Sticker name="warning" size={34} tilt={6} />{c.limits}<Icon name="down" className="sm" /></summary>
+            <div className="acc-body">
+              <ul style={{ paddingLeft: 20, display: "grid", gap: 8, margin: 0 }}>
+                {c.limits_rows.map((x) => <li key={x}>{x}</li>)}
+              </ul>
+            </div>
+          </details>
         </div>
       </section>
 
