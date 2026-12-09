@@ -261,7 +261,7 @@ export function Simulator() {
                   <Icon name={c.outcome === "pass" ? "check" : "close"} className="sm" />
                   Contract: {LABEL[c.outcome]}
                 </div>
-                {c.call && <p className="mono small" style={{ color: "var(--text)", marginBottom: 8, overflowWrap: "anywhere" }}>{c.call}</p>}
+                {c.call && <p className="mono small" style={{ color: "var(--ink)", marginBottom: 8, overflowWrap: "anywhere" }}>{c.call}</p>}
                 <p>{c.why}</p>
                 <div className="ctas">
                   {c.outcome === "pass" ? (

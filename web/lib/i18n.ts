@@ -22,6 +22,7 @@ export function pick<T>(c: { en: T; zh: T; id?: T }, lang: Lang): T {
 const en = {
   nav_home: "Home",
   nav_test: "Take the test",
+  nav_sim: "Simulator",
   nav_board: "Leaderboard",
   nav_convoy: "Convoy",
   nav_dapps: "For dApps",
@@ -94,6 +95,7 @@ type Dict = typeof en;
 const zh: Dict = {
   nav_home: "首页",
   nav_test: "参加考试",
+  nav_sim: "模拟器",
   nav_board: "排行榜",
   nav_convoy: "车队",
   nav_dapps: "给 dApp",
@@ -162,6 +164,7 @@ const zh: Dict = {
 const id: Dict = {
   nav_home: "Beranda",
   nav_test: "Ikut ujian",
+  nav_sim: "Simulator",
   nav_board: "Papan peringkat",
   nav_convoy: "Konvoi",
   nav_dapps: "Untuk dApp",

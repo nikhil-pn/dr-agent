@@ -10,6 +10,7 @@ export async function Nav() {
   const t = DICTS[lang];
   const items = [
     { href: "/test", label: t.nav_test, icon: <Sticker name="lplate" size={38} tilt={-6} /> },
+    { href: "/simulator", label: t.nav_sim, icon: <Sticker name="speedo" size={38} tilt={4} /> },
     { href: "/leaderboard", label: t.nav_board, icon: <Sticker name="trophy" size={38} tilt={5} /> },
     { href: "/convoy", label: t.nav_convoy, icon: <Sticker name="convoy" size={42} tilt={-3} /> },
     { href: "/for-dapps", label: t.nav_dapps, icon: <Sticker name="wheel" size={38} tilt={6} /> },
@@ -68,6 +69,7 @@ export async function Footer() {
         </div>
         <nav aria-label="Footer">
           <Link href="/test">{t.nav_test}</Link>
+          <Link href="/simulator">{t.nav_sim}</Link>
           <Link href="/leaderboard">{t.nav_board}</Link>
           <Link href="/convoy">{t.nav_convoy}</Link>
           <Link href="/for-dapps">{t.nav_dapps}</Link>

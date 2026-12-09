@@ -1,6 +1,7 @@
 import { BRAND } from "@/lib/config";
 import { getLang, pick } from "@/lib/i18n";
 import { Simulator } from "@/components/Simulator";
+import { Sticker } from "@/components/stickers";
 
 export const metadata = {
   title: "Simulator",
@@ -18,9 +19,14 @@ export default async function SimulatorPage() {
   return (
     <>
       <section className="page-head">
-        <span className="sim-label">{c.k}</span>
-        <h1 className="page" style={{ marginTop: 16 }}>{c.t}</h1>
-        <p className="lead">{c.p}</p>
+        <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
+          <div>
+            <span className="sim-label">{c.k}</span>
+            <h1 className="page" style={{ marginTop: 16 }}>{c.t}</h1>
+            <p className="lead">{c.p}</p>
+          </div>
+          <Sticker name="speedo" size={130} tilt={-6} className="hide-phone" />
+        </div>
       </section>
       <section style={{ paddingTop: 32 }}>
         <Simulator />

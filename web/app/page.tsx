@@ -341,7 +341,10 @@ export default async function Home() {
             <h2>{c.levels}</h2>
             <p className="sub">{c.levels_sub}</p>
           </div>
-          <Link className="btn" href="/test">{c.cta} <Icon name="go" /></Link>
+          <div className="ctas" style={{ marginTop: 0 }}>
+            <Link className="btn white" href="/simulator"><Sticker name="speedo" size={30} tilt={-6} />{lang === "zh" ? "先试模拟器" : lang === "id" ? "Coba simulator" : "Try the simulator"}</Link>
+            <Link className="btn" href="/test">{c.cta} <Icon name="go" /></Link>
+          </div>
         </div>
         <Levels levels={levels} tagLabel={c.level} compact />
         <h3 style={{ marginTop: 34 }}>{t.classes_title}</h3>

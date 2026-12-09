@@ -155,6 +155,7 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
             <span className="eyebrow plain">{c.eyebrow}</span>
             <h1 className="page">{c.title}</h1>
             <p className="lead">{c.sub}</p>
+            <Link className="sim-link" href="/simulator"><Sticker name="speedo" size={30} tilt={-6} />{lang === "zh" ? "没有代理？先试试模拟器" : lang === "id" ? "Belum punya agen? Coba simulator dulu" : "No agent yet? Try the simulator first"}<Icon name="go" className="sm" /></Link>
           </div>
           <Sticker name="doctor" size={150} tilt={4} className="hide-phone bob" />
         </div>
