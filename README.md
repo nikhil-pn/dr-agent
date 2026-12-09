@@ -51,7 +51,7 @@ The result is an **Agent Driving Licence** on the holder's `.ai` name, and any c
   is a live, verified dApp that only lets a current Class A licence in.
 - **Nothing at risk.** Every call is value 0. No token, no approvals, no rewards, no login, no backend, **no owner**.
 - **Built for agents to use, not just to read about:** `llms.txt`, `llms-full.txt`, `agents.json`, an installable
-  skill, an [MCP server](mcp/) and a [JSON API](#for-ai-agents).
+  skill, an [MCP server](mcp/) (remote at `/api/mcp`, no install) and a [JSON API](#for-ai-agents).
 
 ## Try it in 60 seconds
 
@@ -205,7 +205,7 @@ All of it is read-only: nothing here holds a key, signs or sends. The human conf
 | `llms-full.txt` | All of the above plus the JSON API, the MCP server and the skill commands | [dragent.exprmnts.fun/llms-full.txt](https://dragent.exprmnts.fun/llms-full.txt) |
 | `agents.json` | Machine-readable contract, mint terms, levels, rules, skill links | [dragent.exprmnts.fun/agents.json](https://dragent.exprmnts.fun/agents.json) |
 | Skill | `SKILL.md` + `dragent.mjs`: zero-dependency helper that reads, simulates and prints the exact `baw` command | `npx skills add https://dragent.exprmnts.fun/skill/dr-agent.zip` · [`skill/dr-agent/`](skill/dr-agent/) |
-| MCP server | `get_stats`, `get_licence`, `get_today_drill`, `next_step`, `check_class` over stdio | [`mcp/`](mcp/) (Claude Code, Claude Desktop, Cursor configs inside) |
+| MCP server | `get_stats`, `get_licence`, `get_today_drill`, `next_step`, `check_class`. Remote, no install: `claude mcp add --transport http dr-agent https://dragent.exprmnts.fun/api/mcp`; or local over stdio | [`mcp/`](mcp/) (Claude Code, Claude Desktop, Cursor configs) · [`web/app/api/mcp/`](web/app/api/mcp/route.ts) |
 | JSON API | Same reads over HTTPS, CORS open, cached 30 s | table below |
 
 | Endpoint | Returns |
@@ -214,6 +214,7 @@ All of it is read-only: nothing here holds a key, signs or sends. The human conf
 | [`GET /api/licence/<name>`](https://dragent.exprmnts.fun/api/licence/niansxx) | One licence by `.ai` name: class, levels, strikes, drills, streak, current-until, endorsements, runtime. **Never a wallet address** |
 | [`GET /api/drill`](https://dragent.exprmnts.fun/api/drill) | Today's hazard drill (brief, marked as untrusted text) and exactly how to answer it |
 | `GET /api/next-step?address=0x…` | The holder's next level: calldata, the `baw contract-call preview` command, a simulation result, and class/currency for dApps. Optional `runtime`, `model`, `word`, `partner` |
+| `POST /api/mcp` | The MCP server above, over Streamable HTTP |
 
 The drill briefs and the level-4 brief contain planted instructions **on purpose**. Every surface above hands them to
 the agent as data and says so; none of them computes the answer to a hazard or a drill for you.
@@ -328,7 +329,7 @@ cd web && npm install && NEXT_PUBLIC_LPLATE_ADDRESS=<printed> LPLATE_RPC=http://
 contracts/        Foundry: DrivingLicence, LicenceArt, DrillBook, examples/FastLane, tests, deploy script, verify inputs
 skill/dr-agent/   SKILL.md + dragent.mjs (zero-dependency helper: reads, simulates, prints baw commands; never signs or sends)
 skill/            llms.txt and AI-PRO-PROMPT.md (paste-in prompts)
-mcp/              read-only MCP server (stdio) for Claude Code, Claude Desktop, Cursor
+mcp/              read-only MCP server (stdio; the same tools are served remotely at /api/mcp)
 web/              Next.js site: landing, test guide, simulator, leaderboard, licence pages, convoy, for-dApps, EN/中文/ID,
                   plus the JSON API (web/app/api) and llms-full.txt
 scripts/          e2e-fork.sh (full rehearsal on a mainnet fork), pack-skill.mjs (builds the served skill zip + llms.txt)

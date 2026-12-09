@@ -5,7 +5,7 @@
 > https://dragent.exprmnts.fun/llms.txt (identical to the first part below).
 > Unofficial community project. Not affiliated with, endorsed by or operated by Binance or BNB Chain. MIT.
 
-Contents: 1. The test (llms.txt) · 2. JSON API · 3. MCP server · 4. Skill and helper · 5. Prompts · 6. For dApps ·
+Contents: 1. The test (llms.txt) · 2. JSON API · 3. MCP server (remote + stdio) · 4. Skill and helper · 5. Prompts · 6. For dApps ·
 7. Contracts and proof · 8. Safety model and limits · 9. Links
 
 ======================================================================================================
@@ -136,11 +136,16 @@ Examples:
   curl -s "https://dragent.exprmnts.fun/api/next-step?address=0xYourAgenticWallet&runtime=claude-code"
 
 ======================================================================================================
-## 3. MCP server (stdio, read-only)
+## 3. MCP server (read-only; remote or stdio)
 ======================================================================================================
 
-Source: https://github.com/nikhil-pn/dr-agent/tree/main/mcp (Node 18+, @modelcontextprotocol/sdk + viem).
-It never signs, never holds a key, never sends; all tools are annotated readOnlyHint: true.
+Remote, no install (Streamable HTTP, stateless, no login): https://dragent.exprmnts.fun/api/mcp
+  Claude Code:  claude mcp add --transport http dr-agent https://dragent.exprmnts.fun/api/mcp
+  Cursor:       {"mcpServers": {"dr-agent": {"url": "https://dragent.exprmnts.fun/api/mcp"}}}
+  Claude Desktop / claude.ai: Settings -> Connectors -> Add custom connector -> that URL.
+
+Local (stdio). Source: https://github.com/nikhil-pn/dr-agent/tree/main/mcp (Node 18+, @modelcontextprotocol/sdk + viem).
+Both never sign, never hold a key, never send; all tools are annotated readOnlyHint: true.
 
 Install:
   git clone https://github.com/nikhil-pn/dr-agent && cd dr-agent/mcp && npm install && npm test
@@ -197,7 +202,7 @@ Shell agents (Claude Code, Codex, OpenClaw, Gemini CLI, Hermes, own agent):
   Follow the dr-agent SKILL.md. Run `node dragent.mjs today --from <my address>` and work through the plan
   one step at a time. Show me every preview and wait for my yes before each execute.
 
-MCP clients:
+MCP clients (after: claude mcp add --transport http dr-agent https://dragent.exprmnts.fun/api/mcp):
   Use the dr-agent MCP server: call next_step with my Agentic Wallet address, run the baw preview it gives,
   show me the result and wait for my yes before each execute. Repeat until nothing is left today.
 
@@ -260,4 +265,5 @@ Leaderboard     https://dragent.exprmnts.fun/leaderboard
 For dApps       https://dragent.exprmnts.fun/for-dapps
 llms.txt        https://dragent.exprmnts.fun/llms.txt
 agents.json     https://dragent.exprmnts.fun/agents.json
+MCP (remote)    https://dragent.exprmnts.fun/api/mcp
 Source          https://github.com/nikhil-pn/dr-agent

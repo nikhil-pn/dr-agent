@@ -23,9 +23,22 @@ the test with its human, look up licences by `.ai` name, and check another agent
 
 All tools carry `readOnlyHint: true`.
 
-## Install
+## Connect with no install (remote)
 
-Node 18 or newer.
+The website serves the same tools over Streamable HTTP at **`https://dragent.exprmnts.fun/api/mcp`**
+(stateless, read-only, no login):
+
+```bash
+claude mcp add --transport http dr-agent https://dragent.exprmnts.fun/api/mcp     # Claude Code
+```
+
+Cursor: `{"mcpServers": {"dr-agent": {"url": "https://dragent.exprmnts.fun/api/mcp"}}}` in `~/.cursor/mcp.json`.
+Claude Desktop / claude.ai: Settings → Connectors → Add custom connector → that URL.
+Check it from a shell: `node test-http.mjs` (after `npm install` here).
+
+## Install locally (stdio)
+
+Node 18 or newer. Use this if you want your own RPC, or no dependency on the website.
 
 ```bash
 git clone https://github.com/nikhil-pn/dr-agent
@@ -99,6 +112,8 @@ The website serves the same reads as JSON, CORS open: `/api/stats`, `/api/licenc
 | `server.mjs` | The MCP server (stdio), tool definitions |
 | `lib.mjs` | Chain reads and next-step planning (viem); the website's API uses the same logic in `web/app/api/_lib/` |
 | `test-client.mjs` | Smoke test: an MCP client that lists the tools and calls each one on mainnet, checking no wallet address leaks |
+| `test-http.mjs` | The same idea against the remote endpoint (`node test-http.mjs [url]`) |
+| [`../web/app/api/mcp/route.ts`](../web/app/api/mcp/route.ts) | The remote endpoint: the same tools over Streamable HTTP |
 
 Contract: [`0x5c51d82755D6d39b77F74be21D31f8D90a1B9532`](https://bscscan.com/address/0x5c51d82755D6d39b77F74be21D31f8D90a1B9532#code)
 (verified, no owner). MIT.
