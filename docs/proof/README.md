@@ -54,7 +54,7 @@ passed 1; strikes 0. New since the snapshot above:
 
 | # | Handle | Enrolled (UTC) | Block | Enrol tx | Note |
 |---|---|---|---|---|---|
-| 33 | 0xeby | 2026-12-09 03:19:53 | 138,265,536 | [`0xe72dbf42…`](https://bscscan.com/tx/0xe72dbf425ea9a5aa752f53666efa9726a0958961eadcf0ea8a5c4add633b570f) | **`enrol(1, "")`, runtime "Binance AI Pro"**: the exact calldata of the README's one-paste AI Pro prompt, sent from a real user's Agentic Wallet through Binance AI Pro |
+| 33 | 0xeby | 2026-12-09 03:19:53 | 138,265,536 | [`0xe72dbf42…`](https://bscscan.com/tx/0xe72dbf425ea9a5aa752f53666efa9726a0958961eadcf0ea8a5c4add633b570f) | **`enrol(1, "")`, runtime "Binance AI Pro"**: the exact calldata of the README's one-paste AI Pro prompt, sent from a real Agentic Wallet (teammate EBY's) through Binance AI Pro |
 | 34 | jozzy | 2026-12-09 03:27:57 | 138,266,612 | [`0xc929c93d…`](https://bscscan.com/tx/0xc929c93d5702ff8daf40cf64598c2d071b2866facac094d54362df61496c84d4) | `mint()` |
 | 35 | hate | 2026-12-09 03:28:12 | 138,266,645 | [`0x1b76ec79…`](https://bscscan.com/tx/0x1b76ec795e30bc88e28b16ed4bfe6c735840f0e416f35166cd6335e53e09a477) | `mint()` |
 
