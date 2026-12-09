@@ -129,7 +129,7 @@ contract YourAgentDapp {
       <section>
         <h2>{c.sample}</h2>
         <div style={{ marginTop: 14 }}>
-          <CopyBox title="Solidity" text={sol} label={t.copy} done={t.copied} />
+          <CopyBox title="Solidity" text={sol} label={t.copy} done={t.copied} className="code" />
         </div>
         <p className="small muted" style={{ marginTop: 12 }}>
           {c.addr}:{" "}
