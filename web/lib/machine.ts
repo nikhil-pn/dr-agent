@@ -63,7 +63,9 @@ export function agentsJson() {
       skillMd: `${SITE_URL}/skill.md`,
       install: skillCmds().split("\n"),
     },
-    links: { llms: `${SITE_URL}/llms.txt`, test: `${SITE_URL}/test`, leaderboard: `${SITE_URL}/leaderboard`, source: REPO_URL, registry: `${BSCSCAN}/address/0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F` },
+    mcp: { remote: `${SITE_URL}/api/mcp`, transport: "streamable-http", add: `claude mcp add --transport http dr-agent ${SITE_URL}/api/mcp` },
+    api: { stats: `${SITE_URL}/api/stats`, licence: `${SITE_URL}/api/licence/{name}`, drill: `${SITE_URL}/api/drill`, nextStep: `${SITE_URL}/api/next-step?address={0x...}` },
+    links: { llms: `${SITE_URL}/llms.txt`, llmsFull: `${SITE_URL}/llms-full.txt`, test: `${SITE_URL}/test`, leaderboard: `${SITE_URL}/leaderboard`, source: REPO_URL, registry: `${BSCSCAN}/address/0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F` },
   };
 }
 
