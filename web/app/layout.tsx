@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Lilita_One, Nunito } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { BRAND, SITE_URL } from "@/lib/config";
 import { getLang, LANGS } from "@/lib/i18n";
 import { Nav, Footer } from "@/components/Shell";
 
-const display = Lilita_One({ subsets: ["latin"], weight: "400", variable: "--font-display", display: "swap" });
-const sans = Nunito({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -22,15 +22,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fff7ee",
-  colorScheme: "light",
+  themeColor: "#0b0e11",
+  colorScheme: "dark",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
   const html = LANGS.find((l) => l.code === lang)?.html ?? "en";
   return (
-    <html lang={html} className={`${sans.variable} ${display.variable}`}>
+    <html lang={html} className={`${sans.variable} ${mono.variable}`}>
       <body>
         <a href="#main" className="skip">Skip to content</a>
         <Nav />
