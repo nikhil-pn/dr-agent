@@ -826,7 +826,16 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
 .a1-sim:hover { text-decoration-color: var(--white); }
 .a1-art { position: relative; display: flex; justify-content: center; align-items: flex-end; margin: 26px auto 0; width: min(100%, 360px); }
 .a1-doc .stk { animation: bob 4.5s ease-in-out infinite; }
-.a1-doc .stk svg { width: 230px; height: auto; }
+.a1-doc .stk svg { width: min(330px, 86vw); height: auto; }
+/* hero mascot: the raised fist pumps every few seconds (pivot = shoulder, viewBox units) */
+.stk-passed .pump { transform-origin: 34px 88px; animation: pump 4.5s ease-in-out infinite; }
+@keyframes pump {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-9deg) translateY(-2px); }
+  82% { transform: rotate(2deg); }
+  88% { transform: rotate(-6deg) translateY(-1px); }
+  94% { transform: rotate(0deg); }
+}
 .a1-light { position: absolute; left: 0; bottom: 18px; }
 .a1-light .stk svg { width: 60px; height: auto; }
 .a1-cone { position: absolute; right: 4px; bottom: 6px; }
@@ -873,7 +882,7 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
 @media (min-width: 900px) {
   .a1-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 24px; min-height: 520px; padding-top: 36px; }
   .a1-art { width: auto; margin: 0; min-height: 500px; }
-  .a1-doc .stk svg { width: 400px; }
+  .a1-doc .stk svg { width: 470px; }
   .a1-light { left: 0; bottom: 40px; }
   .a1-light .stk svg { width: 88px; }
   .a1-cone { right: 2%; bottom: 14px; }
@@ -888,5 +897,5 @@ details.card pre { font-size: 14px; background: var(--cream); padding: 14px; bor
   .a1-end > div { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .a1-doc .stk, .a1-chip i { animation: none; }
+  .a1-doc .stk, .a1-chip i, .stk-passed .pump { animation: none; }
 }

@@ -4,7 +4,7 @@ import { P } from "./palette";
 export const STICKER_NAMES = [
   "car", "doctor", "trafficLight", "cone", "wheel", "warning", "sign", "flag", "licence", "speedo", "seatbelt",
   "lplate", "trophy", "key", "mirror", "stopwatch", "pen", "convoy", "agent", "check", "cross", "shield", "calendar",
-  "star", "wallet", "phone", "toggle", "fuel", "clipboard", "emblem",
+  "star", "wallet", "phone", "toggle", "fuel", "clipboard", "emblem", "passed",
 ] as const;
 export type StickerName = (typeof STICKER_NAMES)[number];
 export type Art = { w?: number; h?: number; node: ReactNode };
@@ -1047,6 +1047,146 @@ const emblem: Art = {
   ),
 };
 
+// ---------- passed (hero mascot: fist pump, PASS sheet, speech bubble) ----------
+
+const FONT = { fontFamily: "var(--display)", fontWeight: 700 } as const;
+
+/** Yellow "pop" stroke with its own die-cut edge. */
+const pop = (d: string) => (
+  <>
+    <path d={d} fill="none" stroke={P.white} strokeWidth="15" strokeLinecap="round" />
+    <path d={d} fill="none" stroke={P.ink} strokeWidth="8" strokeLinecap="round" />
+    <path d={d} fill="none" stroke={P.yellow} strokeWidth="3.6" strokeLinecap="round" />
+  </>
+);
+
+const FOREARM = "M 16.5 78 L 9.5 50 L 18.5 47.5 L 25.5 75.5 Z";
+const FIST = <rect x="4" y="34" width="19" height="18" rx="6" />;
+
+/** Raised arm: its own cut so it can pump (CSS .pump) without tearing the sticker edge. */
+const pumpArm = (
+  <g className="pump">
+    {pop("M 3 30 L -1 26")}
+    {pop("M 11 26 L 10.5 20.5")}
+    {pop("M 20 28 L 23 23.5")}
+    {cut(
+      <>
+        <path d={FOREARM} />
+        {FIST}
+      </>,
+    )}
+    <path d={FOREARM} fill={P.skin} />
+    <path d="M 21 50 L 25.5 75.5 L 21 76.5 Z" fill={P.skinDeep} />
+    <rect x="4" y="34" width="19" height="18" rx="6" fill={P.skin} />
+    <path d="M 4.5 45 C 7 50 14 52.5 22.5 48 L 22.5 46 C 22.5 50 20 52 16 52 L 10 52 C 6.5 52 4.5 49 4.5 45 Z" fill={P.skinDeep} />
+    {/* curled fingers + thumb */}
+    {ink("M 21.5 39 L 16 39 M 21.5 43.5 L 16 43.5 M 21 47.8 L 16 47.8", 1.8)}
+    <path d="M 5 41 C 8 39 12 39.5 15.5 41.5 C 16.5 42.5 16 44 14.5 44 C 11.5 43.5 8 43.5 5.5 45" fill={P.skin} stroke={P.ink} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    {gl("M 7.5 37 L 12 36", 2, 0.75)}
+  </g>
+);
+
+const TEE = "M 14 92 C 14 76 26 67 50 67 C 74 67 86 76 86 92 Z";
+const SHEET = <rect x="-17" y="-22" width="34" height="44" rx="2.5" transform="translate(110 76) rotate(9)" />;
+const BUBBLE = "M 98 6 L 132 6 C 140 6 146 12 146 20 L 146 28 C 146 36 140 42 132 42 L 108 42 L 91 52 L 97 42 C 89 41 84 36 84 28 L 84 20 C 84 12 90 6 98 6 Z";
+
+const passed: Art = {
+  w: 152,
+  h: 112,
+  node: (
+    <>
+      <g transform="translate(14 12)">{pumpArm}</g>
+      {cut(
+        <>
+          <path d={BUBBLE} />
+          <g transform="translate(14 12)">
+            <path d={TEE} />
+            <circle cx="30.5" cy="52" r="5.5" />
+            <circle cx="69.5" cy="52" r="5.5" />
+            <circle cx="50" cy="50" r="20.6" />
+          </g>
+          {SHEET}
+          <rect x="90" y="80" width="10" height="13" rx="5" />
+        </>,
+      )}
+      {/* speech bubble */}
+      <path d={BUBBLE} fill={P.white} />
+      <path d="M 86 33 C 88 39 94 42 101 42 L 132 42 C 138 42 143 39 145 34 L 145 36 C 143 40 138 42 132 42 L 108 42 L 97 42 C 91 41 87 38 86 33 Z" fill={P.grey} opacity="0.5" />
+      <path d="M 99.5 24.5 L 134 24.5" stroke={P.yellow} strokeWidth="3.4" strokeLinecap="round" />
+      <text x="115" y="21.5" textAnchor="middle" fontSize="12" fill={P.ink} style={FONT}>I passed</text>
+      <text x="115" y="36" textAnchor="middle" fontSize="12" fill={P.ink} style={FONT}>the test.</text>
+      {gl("M 89 18 C 90 13 93 10.5 97 9.5", 2.2, 0.9)}
+
+      <g transform="translate(14 12)">
+        {/* navy tee */}
+        <path d={TEE} fill={P.navy} />
+        <path d="M 14 92 C 14 81 18 75 25 71 C 24 79 25 86 28 92 Z" fill={P.navyDeep} />
+        <path d="M 86 92 C 86 81 82 75 75 71 C 76 79 75 86 72 92 Z" fill={P.navyDeep} />
+        {gl("M 27 73 C 31 70.5 35 69.5 39 69", 2.4, 0.35)}
+        {/* sleeve seam of the raised arm */}
+        {ink("M 22 74 C 25 77 27 81 28 86", 1.8)}
+        {/* crew neck */}
+        <path d="M 40 67.6 C 43 74 57 74 60 67.6 Z" fill={P.skinDeep} />
+        <path d="M 40 67.6 C 43 74 57 74 60 67.6" fill="none" stroke={P.navyDeep} strokeWidth="2.4" strokeLinecap="round" />
+        <text x="50" y="88.5" textAnchor="middle" fontSize="14" fill={P.white} style={{ ...FONT, letterSpacing: "0.02em" }}>CZ</text>
+
+        {/* ears + face */}
+        <circle cx="30.5" cy="52" r="5.5" fill={P.skin} />
+        <circle cx="69.5" cy="52" r="5.5" fill={P.skin} />
+        <path d="M 29.5 50 C 30.5 51 30.5 53 29.5 54" fill="none" stroke={P.skinDeep} strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M 70.5 50 C 69.5 51 69.5 53 70.5 54" fill="none" stroke={P.skinDeep} strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="50" cy="50" r="20" fill={P.skin} />
+        <path d="M 32 58 C 36 66 43 70 50 70 C 57 70 64 66 68 58 C 63 64 57 66.5 50 66.5 C 43 66.5 37 64 32 58 Z" fill={P.skinDeep} />
+        {/* buzz cut with a soft M hairline */}
+        <path d="M 29.6 46.5 C 28.6 35 36 29.4 50 29.4 C 64 29.4 71.4 35 70.4 46.5 C 69.6 42.5 67.5 39.6 64.5 38.8 C 60 37.8 55 38.6 50 40 C 45 38.6 40 37.8 35.5 38.8 C 32.5 39.6 30.4 42.5 29.6 46.5 Z" fill={P.asphalt} />
+        <g fill={P.ink} opacity="0.55">
+          <circle cx="40" cy="33" r="0.7" /><circle cx="46" cy="31.6" r="0.7" /><circle cx="54" cy="31.6" r="0.7" /><circle cx="60" cy="33" r="0.7" />
+          <circle cx="35" cy="36.5" r="0.7" /><circle cx="43" cy="35.4" r="0.7" /><circle cx="50" cy="34.6" r="0.7" /><circle cx="57" cy="35.4" r="0.7" /><circle cx="65" cy="36.5" r="0.7" />
+        </g>
+        {gl("M 36 33 C 39 31 43 30.3 47 30.2", 1.8, 0.5)}
+        {/* cheeks */}
+        <ellipse cx="35.5" cy="59" rx="4" ry="2.5" fill={P.redLight} opacity="0.6" />
+        <ellipse cx="64.5" cy="59" rx="4" ry="2.5" fill={P.redLight} opacity="0.6" />
+        {/* eyebrows, rimless glasses, eyes */}
+        {ink("M 37.5 43.6 C 40 42.4 43 42.3 45.5 43.2", 2.4)}
+        {ink("M 54.5 43.2 C 57 42.3 60 42.4 62.5 43.6", 2.4)}
+        <ellipse cx="42" cy="50.5" rx="2.2" ry="2.6" fill={P.ink} />
+        <ellipse cx="58" cy="50.5" rx="2.2" ry="2.6" fill={P.ink} />
+        {gd(42.8, 49.4, 0.85, 1)}
+        {gd(58.8, 49.4, 0.85, 1)}
+        <rect x="35.6" y="46.4" width="12.4" height="8.4" rx="2.2" fill={P.white} opacity="0.35" stroke={P.ink} strokeWidth="1.3" />
+        <rect x="52" y="46.4" width="12.4" height="8.4" rx="2.2" fill={P.white} opacity="0.35" stroke={P.ink} strokeWidth="1.3" />
+        {ink("M 48 49.2 C 49.3 48.4 50.7 48.4 52 49.2 M 35.6 48.5 L 31.5 48 M 64.4 48.5 L 68.5 48", 1.3)}
+        {gl("M 37.5 48.5 L 39.5 47.6", 1.2, 0.9)}
+        {gl("M 54 48.5 L 56 47.6", 1.2, 0.9)}
+        {/* big grin */}
+        <path d="M 40.5 57.6 C 42.5 67.5 57.5 67.5 59.5 57.6 Z" fill={P.ink} />
+        <path d="M 42 58.4 L 58 58.4 C 57.6 60.8 42.4 60.8 42 58.4 Z" fill={P.white} />
+        <path d="M 45.5 64.2 C 48 62.4 52 62.4 54.5 64.2 C 52.5 65.6 47.5 65.6 45.5 64.2 Z" fill={P.redLight} />
+        {gd(38.5, 45.5, 1.1, 0.45)}
+      </g>
+
+      {/* driving-test sheet */}
+      <g transform="translate(110 76) rotate(9)">
+        <rect x="-17" y="-22" width="34" height="44" rx="2.5" fill={P.white} />
+        <rect x="-17" y="17" width="34" height="5" rx="2.5" fill={P.grey} />
+        <text x="0" y="-14.5" textAnchor="middle" fontSize="4.6" fill={P.navy} style={{ ...FONT, letterSpacing: "0.02em" }}>DRIVING TEST</text>
+        <rect x="-12.5" y="-11" width="25" height="10.5" rx="2" fill={P.white} stroke={P.green} strokeWidth="1.6" />
+        <text x="0" y="-2.4" textAnchor="middle" fontSize="8" fill={P.greenDeep} style={FONT}>PASS</text>
+        <circle cx="0" cy="6.5" r="4.6" fill={P.green} stroke={P.ink} strokeWidth="1.4" />
+        <path d="M -2.2 6.6 L -0.6 8.2 L 2.4 4.9" fill="none" stroke={P.white} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M -11 13.5 L 11 13.5 M -11 16.5 L 6 16.5" stroke={P.grey} strokeWidth="1.5" strokeLinecap="round" />
+        {gl("M -14.5 -4 L -14.5 8", 1.6, 0.6)}
+      </g>
+      {/* hand gripping the sheet */}
+      <rect x="90" y="80" width="10" height="13" rx="5" fill={P.skin} stroke={P.ink} strokeWidth="2.2" />
+      {ink("M 93 84.5 L 99 84.5 M 93 88 L 99 88", 1.6)}
+      {pop("M 132 52 L 135.5 48")}
+      {pop("M 136 58.5 L 141 57")}
+    </>
+  ),
+};
+
 export const ART: Record<StickerName, Art> = {
   car,
   doctor,
@@ -1078,4 +1218,5 @@ export const ART: Record<StickerName, Art> = {
   fuel,
   clipboard,
   emblem,
+  passed,
 };

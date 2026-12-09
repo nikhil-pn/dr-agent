@@ -19,4 +19,6 @@ export const P = {
   asphalt: T["stk-asphalt"],
   skin: T["stk-skin"],
   skinDeep: T["stk-skin-deep"],
+  navy: T["stk-navy"],
+  navyDeep: T["stk-navy-deep"],
 } as const;

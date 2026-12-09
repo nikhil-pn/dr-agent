@@ -72,6 +72,8 @@ export const THEME = {
   "stk-asphalt": "#3a3742",
   "stk-skin": "#ffd3b0",
   "stk-skin-deep": "#f0a97e",
+  "stk-navy": "#24346b",
+  "stk-navy-deep": "#172350",
 } as const;
 
 export type ThemeKey = keyof typeof THEME;

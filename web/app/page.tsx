@@ -117,7 +117,7 @@ export default async function Home() {
           </div>
           <div className="a1-art" aria-hidden>
             <span className="a1-light"><Sticker name="trafficLight" size={92} tilt={-6} /></span>
-            <span className="a1-doc"><Sticker name="doctor" size={420} tilt={-4} /></span>
+            <span className="a1-doc"><Sticker name="passed" size={420} tilt={-3} /></span>
             <span className="a1-cone"><Sticker name="cone" size={74} tilt={8} /></span>
           </div>
         </div>
