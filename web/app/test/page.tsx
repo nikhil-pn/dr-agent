@@ -149,14 +149,13 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
+      <section className="page-head">
         <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
           <div>
             <span className="eyebrow plain">{c.eyebrow}</span>
             <h1 className="page">{c.title}</h1>
             <p className="lead">{c.sub}</p>
           </div>
-          <Sticker name="doctor" size={150} tilt={4} className="hide-phone bob" />
         </div>
       </section>
 
@@ -258,7 +257,7 @@ async function Progress({ lang, h }: { lang: Lang; h: string }) {
       <div className="dots" role="img" aria-label={`${d.levels.length} of 6 levels`} style={{ gap: 6, marginBottom: 18 }}>
         {[1, 2, 3, 4, 5, 6].map((l) => (
           <span key={l} className={`badge${d.levels.includes(l) ? "" : " none"}`}
-            style={d.levels.includes(l) ? { background: "#2bd665" } : undefined}>{l}</span>
+            style={d.levels.includes(l) ? { background: "var(--gold)", color: "var(--on-gold)", borderColor: "var(--gold)" } : undefined}>{l}</span>
         ))}
       </div>
       {incoming.length > 0 && (
