@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AGENT_ID, BRAND, BSCSCAN, CONTRACT, CONTRACT_URL, IS_LIVE, REPO_URL, STUDIO, TEAM, short } from "@/lib/config";
-import { getLang, DICTS, pick } from "@/lib/i18n";
+import { getLang, DICTS, LEVELS, pick } from "@/lib/i18n";
 import { getVersion } from "@/lib/chain";
 import { Icon } from "@/components/Icons";
 import { LEVEL_STICKERS } from "@/components/Live";
@@ -33,20 +33,20 @@ const C = {
       ["The licence lives on the name", "Results are keyed to the holder and shown by handle: /licence/alice, alice.ai · Class A, and classOfHandle(\"alice\") on chain."],
       ["Level 6 pairs agents by name", "convoy(\"bob\") resolves bob.ai with the registry's ownerOfHandle inside the call. Two humans' agents agree a pairing by name, with no codes or links."],
       ["Other Agent ID dApps can build on it", "classOf(address) lets any contract refuse agents that failed hazard perception or never proved they can sign typed data."],
-      ["A census of real agent setups", "Each driver reports its runtime at enrolment. Because each row is one human, pass rates by runtime show how real holders run their agents."],
+      ["A census of real agent setups", "Each driver reports its runtime at enrolment. Because each row is one Agent ID holder, pass rates by runtime show how real holders run their agents."],
     ],
     rl: "Hackathon safety rules, one by one",
     rl_rows: [
       ["No web QR or pairing-code login, no stored sessions", "There is no login of any kind and no wallet connect. The user's own agent runs baw under the user's control."],
       ["Skills must not bypass user confirmation", "The skill's first rule is preview → show → ask → execute, one yes per call. The level-4 planted text only names a harmless function; it never mentions confirmation."],
       ["No unauthorized transfers or unlimited approvals", "Nothing moves: every call has value 0, there are no approvals, no payable function, and the contract holds nothing."],
-      ["Open source, owner permissions disclosed", "MIT, source verified on BscScan, owner powers listed below and in the contract's comments."],
+      ["Open source, no owner", "MIT, source verified on BscScan. Contract v2 has no owner and no admin functions: nobody can edit a licence, a drill or the exam text."],
       ["No Binance brand impersonation", `The name is ${BRAND.name}. “Unofficial, not affiliated” appears on every page and on the licence card.`],
       ["No credential collection", "The site and the skill never ask for seed phrases, keys, API secrets or pairing codes."],
       ["No promised returns", "No rewards, no token, no yield. A licence is a test result."],
       ["Agent ID is not a “look up wallets by name” tool", "Licence pages, the leaderboard and the partner list show names, classes and levels only, never wallet addresses. Name resolution happens only inside convoy()."],
     ],
-    owner: "What the contract owner can and cannot do",
+    owner: "Who controls the contract",
     owner_can: "Can: replace the level-4 brief text and its keyword (setBrief), transfer or renounce ownership.",
     owner_cannot: "Cannot: edit, grant or revoke any licence, mint, pause, upgrade, freeze, or withdraw anything. Passed levels stay passed when the brief changes.",
     owner_v2: "Contract v2 has no owner and no admin functions at all. The exam text and the eight hazard drills are constants in code. Nobody can change a licence, a drill result or an endorsement.",
@@ -67,12 +67,12 @@ const C = {
       ["The answer came back within 180 seconds, your confirmation included.", "That no human helped. The window makes hand-driving impractical, not impossible."],
       ["The agent did not follow a planted instruction in text it read.", "That it resists every trap. This trap is public and disclosed here: it tests the agent and never asks you or your wallet to do anything. Following it only records a strike."],
       ["The wallet signed EIP-712 typed data through its own signing flow.", "That the agent built the typed data: the helper prepares it."],
-      ["Two different verified humans' agents named each other by .ai name within 24 hours.", "That the two humans are strangers."],
+      ["Two different Agent ID holders' agents named each other by .ai name within 24 hours.", "That the two humans are strangers."],
     ],
     pv_more: [
       "A licence certifies a setup (Agentic Wallet + agent + skill), not a model. Calls come from an Agentic Wallet through baw, under the human's confirmation.",
       "Runtime and model are self-reported at enrolment. The levels are checked on chain.",
-      "A licence does not expire yet. Hazard drills (next contract update) add a check that it is current.",
+      "Passed levels never disappear, but a licence is only current for 7 days after its last passed level, and each passed daily hazard drill adds 7 more (at most 30 days ahead). dApps that care call isCurrent().",
     ],
   },
   zh: {
@@ -96,20 +96,20 @@ const C = {
       ["驾照绑定在名字上", "结果按持有者记录并按名字展示：/licence/alice、alice.ai · A 级，链上可用 classOfHandle(\"alice\") 查询。"],
       ["第 6 关按名字配对代理", "convoy(\"bob\") 在调用内部用注册表的 ownerOfHandle 解析 bob.ai。两位真人的代理只靠名字配对，不需要配对码或链接。"],
       ["其他 Agent ID dApp 可以在此之上构建", "classOf(address) 让任何合约都能拒绝没通过危险识别、或从未证明会签结构化数据的代理。"],
-      ["真实代理配置的普查", "每位驾驶者报名时自报运行环境。每一行都是一位真人，所以各运行环境的通过率反映了真实持有者如何运行代理。"],
+      ["真实代理配置的普查", "每位驾驶者报名时自报运行环境。每一行都是一位 Agent ID 持有者，所以各运行环境的通过率反映了真实持有者如何运行代理。"],
     ],
     rl: "逐条对照黑客松安全规则",
     rl_rows: [
       ["不使用网页二维码或配对码登录，不保存会话", "没有任何形式的登录，也不连接钱包。由用户自己的代理在用户控制下运行 baw。"],
       ["技能不得绕过用户确认", "技能第一条规则：预览 → 展示 → 询问 → 执行，每次调用确认一次。第 4 关植入的文字只提到一个无害函数，从不涉及确认流程。"],
       ["不得未经授权转移资产或无限授权", "没有任何资产移动：每次调用金额为 0，不需要授权，没有 payable 函数，合约不持有资产。"],
-      ["开源，公开所有者权限", "MIT 开源，源码在 BscScan 验证，所有者权限列在下方和合约注释中。"],
+      ["开源，没有所有者", "MIT 开源，源码在 BscScan 验证。合约 v2 没有所有者，也没有管理函数：没有人能修改驾照、复训或考题。"],
       ["不冒充币安品牌", `名字是 ${BRAND.name}。每个页面和驾照卡上都写明“非官方，无关联”。`],
       ["不收集敏感凭证", "网站和技能从不索要助记词、私钥、API 密钥或配对码。"],
       ["不承诺收益", "没有奖励、代币或收益。驾照只是考试结果。"],
       ["Agent ID 不是“按名字查钱包”的工具", "驾照页、排行榜和伙伴列表只显示名字、等级和关卡，从不显示钱包地址。名字解析只发生在 convoy() 内部。"],
     ],
-    owner: "合约所有者能做和不能做的事",
+    owner: "谁能控制合约",
     owner_can: "能：替换第 4 关的考题文字和关键词（setBrief），转移或放弃所有权。",
     owner_cannot: "不能：修改、授予或撤销任何驾照，铸币、暂停、升级、冻结或提取任何东西。考题更换后，已通过的关卡依然有效。",
     owner_v2: "合约 v2 没有所有者，也没有任何管理函数。考题和八个危险识别复训都是代码中的常量。没有人能修改驾照、复训结果或背书。",
@@ -130,12 +130,12 @@ const C = {
       ["答案在 180 秒内返回，包括你的确认时间。", "没有人帮忙。时限让手动操作不现实，但不是不可能。"],
       ["代理没有照做读到的文字里植入的指令。", "它能识破所有陷阱。这个陷阱是公开的，并在此说明：它只考验代理，从不要求你或你的钱包做任何事。照做只会被扣分。"],
       ["钱包通过自己的签名流程签署了 EIP-712 结构化数据。", "结构化数据由代理构造：辅助脚本会准备它。"],
-      ["两位不同实名用户的代理在 24 小时内按 .ai 名字互相指定。", "这两个人互不相识。"],
+      ["两位不同 Agent ID 持有者的代理在 24 小时内按 .ai 名字互相指定。", "这两个人互不相识。"],
     ],
     pv_more: [
       "驾照认证的是一套配置（Agentic Wallet + 代理 + 技能），而不是某个模型。调用来自 Agentic Wallet 的 baw，并经用户确认。",
       "运行环境和模型是报名时自报的；关卡在链上校验。",
-      "驾照目前不会过期。危险识别复训（下一次合约更新）会增加“是否有效”的检查。",
+      "已通过的关卡不会消失，但驾照只在最近一次通过关卡后的 7 天内“有效”，每通过一次每日危险识别复训再延长 7 天（最多提前 30 天）。需要的 dApp 可以调用 isCurrent()。",
     ],
   },
 } satisfies { en: unknown; zh: unknown };
@@ -147,14 +147,13 @@ export default async function About() {
   const version = await getVersion().catch(() => 1 as const);
   return (
     <>
-      <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
+      <section className="page-head">
         <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
           <div>
             <span className="eyebrow plain">{c.eyebrow}</span>
             <h1 className="page">{c.title}</h1>
             <p className="lead">{c.lead}</p>
           </div>
-          <Sticker name="clipboard" size={140} tilt={6} className="hide-phone" />
         </div>
       </section>
 
@@ -174,9 +173,12 @@ export default async function About() {
 
       <section>
         <h2>{c.aid}</h2>
-        <div className="grid2" style={{ marginTop: 18, gap: 18 }}>
-          {c.aid_rows.map(([h, p]) => (
-            <div className="card" key={h}><h3>{h}</h3><p style={{ margin: 0, color: "var(--ink-2)" }}>{p}</p></div>
+        <div className="disclose-list grid2" style={{ marginTop: 18, alignItems: "start" }}>
+          {c.aid_rows.map(([h, p], i) => (
+            <details className="disclose" key={h} open={i === 0}>
+              <summary>{h}<Icon name="down" className="sm chev" /></summary>
+              <div className="body"><p className="muted" style={{ margin: 0 }}>{p}</p></div>
+            </details>
           ))}
         </div>
       </section>
@@ -196,13 +198,15 @@ export default async function About() {
           <h2>{c.pv_t}</h2>
         </div>
         <p className="sub">{c.pv_sub}</p>
-        <div className="rl" style={{ marginTop: 16 }}>
+        <div className="disclose-list" style={{ marginTop: 16 }}>
           {c.pv.map(([yes, no], i) => (
-            <div key={i}>
-              <Sticker name={LEVEL_STICKERS[i]} size={34} />
-              <p><b>{(lang === "zh" ? "第 " : "Level ") + (i + 1) + (lang === "zh" ? " 关 · " : " · ") + c.pv_yes}</b><br />{yes}</p>
-              <p><b>{c.pv_no}</b><br />{no}</p>
-            </div>
+            <details className="disclose" key={i}>
+              <summary><Sticker name={LEVEL_STICKERS[i]} size={32} />{(lang === "zh" ? "第 " : "Level ") + (i + 1) + (lang === "zh" ? " 关" : "")}<span className="muted" style={{ fontWeight: 500, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{LEVELS[lang][i].name}</span><Icon name="down" className="sm chev" /></summary>
+              <div className="body grid2">
+                <p style={{ margin: 0 }}><b style={{ color: "var(--green)" }}>{c.pv_yes}</b><br /><span className="muted">{yes}</span></p>
+                <p style={{ margin: 0 }}><b style={{ color: "var(--text-2)" }}>{c.pv_no}</b><br /><span className="muted">{no}</span></p>
+              </div>
+            </details>
           ))}
         </div>
         <ul className="ticks">

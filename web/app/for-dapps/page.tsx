@@ -103,14 +103,13 @@ contract YourAgentDapp {
 }`;
   return (
     <>
-      <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
+      <section className="page-head">
         <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
           <div>
             <span className="eyebrow plain">{c.eyebrow}</span>
             <h1 className="page">{c.title}</h1>
             <p className="lead">{c.lead}</p>
           </div>
-          <Sticker name="wheel" size={150} tilt={10} className="hide-phone" />
         </div>
         <div className="copybox one" style={{ marginTop: 22, maxWidth: 680 }}>
           <pre>{`require(DRAGENT.classOf(msg.sender) >= 4, "get a driving licence first");`}</pre>
@@ -130,7 +129,7 @@ contract YourAgentDapp {
       <section>
         <h2>{c.sample}</h2>
         <div style={{ marginTop: 14 }}>
-          <CopyBox title="Solidity" text={sol} label={t.copy} done={t.copied} />
+          <CopyBox title="Solidity" text={sol} label={t.copy} done={t.copied} className="code" />
         </div>
         <p className="small muted" style={{ marginTop: 12 }}>
           {c.addr}:{" "}

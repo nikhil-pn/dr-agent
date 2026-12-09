@@ -63,14 +63,13 @@ export default async function Convoy() {
   const t = DICTS[lang];
   return (
     <>
-      <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
+      <section className="page-head">
         <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
           <div>
             <span className="eyebrow plain">{c.eyebrow}</span>
             <h1 className="page">{c.title}</h1>
             <p className="lead">{c.sub}</p>
           </div>
-          <Sticker name="convoy" size={190} tilt={-3} className="hide-phone" />
         </div>
       </section>
       <section style={{ paddingTop: 28 }}>

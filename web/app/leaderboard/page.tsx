@@ -17,14 +17,13 @@ export default async function LeaderboardPage() {
   const t = DICTS[lang];
   return (
     <>
-      <section style={{ paddingTop: "clamp(32px, 6vw, 64px)" }}>
+      <section className="page-head">
         <div className="head-ico" style={{ alignItems: "flex-start", justifyContent: "space-between" }}>
           <div>
             <h1 className="page">{t.board_title}</h1>
             <p className="lead">{t.board_sub}</p>
             <div style={{ marginTop: 18 }}><Lookup t={t} /></div>
           </div>
-          <Sticker name="trophy" size={150} tilt={6} className="hide-phone bob" />
         </div>
       </section>
       <Suspense fallback={<div className="skel" style={{ height: 420, marginTop: 40 }} aria-busy="true" />}>

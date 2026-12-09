@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDriver, getIncoming, type Driver } from "@/lib/chain";
+import { getDriver, getDrillToday, getIncoming, type Driver } from "@/lib/chain";
 import { BRAND, CONTRACT, IS_LIVE, SITE_URL } from "@/lib/config";
 import { getLang, DICTS, LEVELS, fill, pick, type Lang } from "@/lib/i18n";
-import { convoyPrompt } from "@/lib/prompts";
+import { convoyPrompt, shellPrompt, skillCmds } from "@/lib/prompts";
 import { LicenceCard } from "@/components/LicenceCard";
 import { CopyBox, CopyLink } from "@/components/Client";
 import { Icon } from "@/components/Icons";
@@ -34,6 +34,11 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
 const C = {
   en: {
     licence: "Agent licence",
+    next_k: "Next step",
+    next_t: "Continue to levels 2–6",
+    next_p: "This licence has only level 1. Binance AI Pro cannot read the chain, so levels 2–6 need a shell agent (Claude Code, Codex, OpenClaw…) with the same Agentic Wallet. Paste this into it; you still approve every call.",
+    next_drill: "Today's hazard drill also keeps the licence current for 7 more days.",
+    next_skill: "Or install the skill first",
     none_t: "No licence for this name yet",
     none: "If this is your name, your agent can take the test in about ten minutes.",
     bad: "That is not a valid .ai name. Names are 3–20 lowercase letters or digits.",
@@ -56,6 +61,11 @@ const C = {
   },
   zh: {
     licence: "代理驾照",
+    next_k: "下一步",
+    next_t: "继续完成第 2–6 关",
+    next_p: "这张驾照只通过了第 1 关。Binance AI Pro 无法读取链上数据，所以第 2–6 关需要使用同一个 Agentic Wallet 的命令行代理（Claude Code、Codex、OpenClaw 等）。把下面的提示词粘贴给它，每次调用仍由你确认。",
+    next_drill: "今日的危险识别复训还能让驾照再有效 7 天。",
+    next_skill: "或者先安装技能",
     none_t: "这个名字还没有驾照",
     none: "如果这是你的名字，你的代理大约十分钟就能考完。",
     bad: "这不是有效的 .ai 名字。名字由 3–20 位小写字母或数字组成。",
@@ -78,6 +88,11 @@ const C = {
   },
   id: {
     licence: "SIM agen",
+    next_k: "Langkah berikutnya",
+    next_t: "Lanjut ke level 2–6",
+    next_p: "SIM ini baru level 1. Binance AI Pro tidak bisa membaca chain, jadi level 2–6 butuh agen shell (Claude Code, Codex, OpenClaw…) dengan Agentic Wallet yang sama. Tempel ini ke agennya; kamu tetap menyetujui setiap panggilan.",
+    next_drill: "Latihan bahaya hari ini juga membuat SIM berlaku 7 hari lagi.",
+    next_skill: "Atau pasang skill dulu",
     none_t: "Belum ada SIM untuk nama ini",
     none: "Kalau ini nama kamu, agen kamu bisa ikut ujian dalam sekitar sepuluh menit.",
     bad: "Itu bukan nama .ai yang valid. Nama terdiri dari 3–20 huruf kecil atau angka.",
@@ -121,12 +136,12 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
   const incoming = d && !d.levels.includes(6) ? await getIncoming(h) : [];
   const drill = d && d.current !== undefined ? { current: d.current, until: date(d.validUntil ?? 0, lang), drills: d.drills ?? 0 } : null;
   const url = `${SITE_URL}/licence/${h}`;
+  const drillToday = d ? await getDrillToday() : null;
 
   return (
     <>
       <div className="lic">
         <div className="lic-stage rise">
-          <Sticker name="doctor" size={104} tilt={6} style={{ right: -8, bottom: -40 }} />
           <LicenceCard d={d} handle={ok ? h : "unknown"} drill={drill} />
         </div>
         <div>
@@ -147,7 +162,7 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
             <>
               <p className="lead" style={{ fontSize: 18 }}>{c.status[d.className] ?? ""}</p>
               {d.strikes > 0 && <p className="note small"><Sticker name="cross" size={28} />{c.struck.replace("{s}", String(d.strikes)).replace("{p}", d.strikes > 1 ? "s" : "")}</p>}
-              <p className={`note small${drill?.current ? "" : ""}`} style={{ background: drill?.current ? "var(--green-soft)" : "#fff" }}>
+              <p className={`note small${drill?.current ? "" : ""}`} style={drill?.current ? { background: "var(--green-soft)", borderColor: "rgba(46,189,133,0.35)" } : undefined}>
                 <Sticker name={drill?.current ? "check" : "warning"} size={28} />
                 {drill ? fill(drill.current ? t.drill_current : t.drill_due, { date: drill.until, n: drill.drills }) : t.drill_none}
               </p>
@@ -183,6 +198,24 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
         </div>
       </div>
 
+      {d && d.levels.length < 6 && !d.levels.includes(2) && (
+        <section style={{ paddingTop: 40 }}>
+          <div className="card gold">
+            <span className="eyebrow">{c.next_k}</span>
+            <h2 style={{ marginTop: 12 }}>{c.next_t}</h2>
+            <p className="sub">{c.next_p}</p>
+            {drillToday && <p className="small" style={{ color: "var(--green)", marginTop: 8 }}>{c.next_drill}</p>}
+            <div style={{ display: "grid", gap: 12, marginTop: 18 }}>
+              <CopyBox title={lang === "zh" ? "命令行代理提示词" : "Prompt for shell agents"} text={shellPrompt()} label={t.copy} done={t.copied} />
+              <details className="disclose">
+                <summary>{c.next_skill}<Icon name="down" className="sm chev" /></summary>
+                <div className="body"><CopyBox title="Terminal" text={skillCmds()} label={t.copy} done={t.copied} /></div>
+              </details>
+            </div>
+          </div>
+        </section>
+      )}
+
       {d && incoming.length > 0 && (
         <section style={{ paddingTop: 40 }}>
           <Incoming from={incoming} t={t} prompt={(x) => <CopyBox title={t.incoming_say} text={convoyPrompt(x)} label={t.copy} done={t.copied} />} />
@@ -193,17 +226,21 @@ export default async function Licence({ params }: { params: Promise<{ handle: st
         <>
           <section>
             <h2 style={{ marginBottom: 30 }}>{c.record}</h2>
-            <Levels levels={LEVELS[lang]} done={d.levels} trap={false} tagLabel={lang === "zh" ? "第" : "Level"} />
+            <Levels levels={LEVELS[lang]} done={d.levels} trap={false} tagLabel={lang === "zh" ? "第" : "Level"} compact />
           </section>
-          <section>
-            <h2>{c.check}</h2>
-            <p className="sub">{c.check_sub}</p>
-            <CopyBox
-              title="Solidity"
-              label={t.copy}
-              done={t.copied}
-              text={`IDrAgent(${CONTRACT}).classOfHandle("${h}"); // ${d.klass} = Class ${d.className}`}
-            />
+          <section style={{ paddingTop: 40 }}>
+            <details className="disclose">
+              <summary>{c.check}<Icon name="down" className="sm chev" /></summary>
+              <div className="body">
+                <p className="sub" style={{ marginTop: 0, marginBottom: 12 }}>{c.check_sub}</p>
+                <CopyBox
+                  title="Solidity"
+                  label={t.copy}
+                  done={t.copied}
+                  text={`IDrAgent(${CONTRACT}).classOfHandle("${h}"); // ${d.klass} = Class ${d.className}`}
+                />
+              </div>
+            </details>
           </section>
         </>
       )}

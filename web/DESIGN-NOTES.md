@@ -1,6 +1,43 @@
 # Design notes
 
-## Critique of the previous site (8 Dec 2026, phone 390×844 + desktop 1440)
+## v3 critique (9 Dec 2026, Playwright at 390×844 and 1440×900 against mainnet v2)
+
+Measured on the live v2 contract (31 drivers):
+
+1. **Too long, everything weighted equally.** Home is 9,916 px on a phone and 6,608 px on desktop: 11 sections
+   (hero, 3 beats, live stats, top drivers, runtime bars, drills, Agent ID, six levels, classes, mint terms,
+   builders + safety, team) all at the same volume. No page has one clear job.
+2. **Red does not read as premium** and fights the yellow; the hero alone carries 10 stickers, a speech bubble,
+   a road, a car and a flag. The cartoon sticker set looks like a kids' game next to a wallet product.
+3. **Tap targets under 44 px**: nav links 40–42 px, footer links 40 px, copy buttons 40 px, text links
+   ("See the prompt", "See the full leaderboard") 22 px.
+4. **Raw data dumped in the flow**: the 200-char enrol calldata sits open on the home page; the runtime chart
+   shows five empty 0 % boxes for the 29-driver "Other" row, which reads as broken.
+5. **Inconsistent components**: white cards with ink borders, a yellow mint card, a black drills card, red stat
+   tiles, cream incoming cards, each with its own radius, shadow and padding.
+6. **The usage is real but hidden**: 31 licensed drivers is the strongest proof the product works, yet it is a
+   small number inside a red tile; there is no feed of who enrolled or when.
+7. **No way to try it without an agent and an Agent ID** (judges, phone visitors).
+8. No horizontal scroll was found at 390 / 1440 (kept that way).
+
+## v3 direction
+
+- **Palette**: near-black surfaces (#0B0E11 page, #14181E / #1E2329 cards), one accent: signal yellow #F0B90B
+  (black text on yellow, 10:1), white / grey text (#EAECEF, #A3A8B4 at 7:1 on the page). Green #2EBD85 = pass,
+  red #F6465D = strike only. Colours in the spirit of Binance; no Binance marks, the "unofficial" line stays.
+- **Motif**: instrument cluster. Live stats are gauges, the licence is a dark card with a holographic foil,
+  level numbers sit on road-line dashes. Icons are 1.75 px line icons in a soft glass tile; the mascot becomes a
+  monogram emblem (Dr. in a steering-wheel ring).
+- **Type**: Inter-style sans (Geist) for everything, Geist Mono for numbers / addresses. Scale 13 / 15 / 17 / 20 /
+  28 / 40 / 56. Spacing on a 4 px grid: 8 / 12 / 16 / 24 / 32 / 48 / 80.
+- **One component kit**: `.card` (one radius 16, one border, one shadow), `.section-head`, `.btn` (primary / ghost,
+  min-height 44), `.disclose` (details) for anything long. Tokens live in `app/globals.css :root` only.
+- **One job per page**: Home = what it is + proof it is used + start. /test = do it. /simulator = try it.
+  /leaderboard = who passed. /convoy = find a partner. /for-dapps = integrate. /about = judge it.
+
+## Earlier notes (v2, red sticker look)
+
+### Critique of the previous site (8 Dec 2026, phone 390×844 + desktop 1440)
 
 What worked: the copy is clear, the live data is honest (no mocks, real empty/loading/error states), the
 type scale is tidy and the licence card is a good idea.
@@ -21,7 +58,7 @@ What did not:
    dozen files.
 7. **Long pages felt like documents**: the home page on a phone was ~6,500px of evenly weighted cards.
 
-## Direction (Dr. Agent)
+### Direction (Dr. Agent)
 
 - **A mobile driving-test game**: glossy sports-car red, chunky rounded display type, a level-select road
   for the six levels, game buttons that press down, licence card that looks like a real licence.
