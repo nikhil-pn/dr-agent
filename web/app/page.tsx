@@ -117,11 +117,7 @@ export default async function Home() {
           </div>
           <div className="a1-art" aria-hidden>
             <span className="a1-light"><Sticker name="trafficLight" size={92} tilt={-6} /></span>
-            <span className="a1-doc">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/art/hero-passed.webp" width={420} height={398} alt="" style={{ width: "min(420px, 86vw)", height: "auto", transform: "rotate(-3deg)", filter: "drop-shadow(0 10px 18px rgba(0,0,0,.25))" }} />
-              <small style={{ display: "block", marginTop: 6, fontSize: 11, opacity: 0.8, color: "#fff", textAlign: "center" }}>Fan art. Not affiliated with or endorsed by Binance or CZ.</small>
-            </span>
+            <span className="a1-doc"><Sticker name="doctor" size={420} tilt={-4} /></span>
             <span className="a1-cone"><Sticker name="cone" size={74} tilt={8} /></span>
           </div>
         </div>
