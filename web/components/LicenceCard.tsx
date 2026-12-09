@@ -39,7 +39,7 @@ export function LicenceCard({
       <path d="M6.5 34 a27.5 27.5 0 0 1 27.5 -27.5 h532 a27.5 27.5 0 0 1 27.5 27.5 v42 h-587 z" fill={P.red} />
       <path d="M30 18 h300" stroke="#fff" strokeOpacity="0.35" strokeWidth="6" strokeLinecap="round" />
       <line x1="6" y1="76" x2="594" y2="76" stroke={P.ink} strokeWidth="5" />
-      <text x="34" y="52" fontSize="24" fill="#fff" style={{ fontFamily: DISPLAY }}>{BRAND.name.toUpperCase()}</text>
+      <text x="34" y="52" fontSize="24" fill="#fff" fontWeight="700" style={{ fontFamily: DISPLAY }}>{BRAND.name.toUpperCase()}</text>
       <text x="566" y="44" fontSize="13" fontWeight="800" letterSpacing="2" fill="#fff" textAnchor="end" style={{ fontFamily: SANS }}>AGENT DRIVING LICENCE</text>
       <text x="566" y="62" fontSize="12" fontWeight="800" letterSpacing="2" fill="#ffd9dc" textAnchor="end" style={{ fontFamily: SANS }}>UNOFFICIAL · NON-TRANSFERABLE</text>
 
@@ -48,7 +48,7 @@ export function LicenceCard({
       <g transform="translate(42 114) scale(1.16)">{agent.node}</g>
 
       {/* details */}
-      <text x="190" y="128" fontSize={hs} fill={P.ink} style={{ fontFamily: DISPLAY }}>{handle}.ai</text>
+      <text x="190" y="128" fontSize={hs} fill={P.ink} fontWeight="700" style={{ fontFamily: DISPLAY }}>{handle}.ai</text>
       <text x="190" y="162" fontSize="18" fontWeight="800" fill="#3f2e2b" style={{ fontFamily: SANS }}>
         {d ? `Licence No. ${d.licence}` : sample ? "Licence No. —" : "—"}
       </text>
@@ -62,7 +62,7 @@ export function LicenceCard({
       <g transform="rotate(4 508 160)">
         <rect x="448" y="98" width="120" height="120" rx="18" fill={klass === "A" ? P.yellow : "#fff"} stroke={P.ink} strokeWidth="5" />
         <path d="M462 112 h60" stroke="#fff" strokeOpacity="0.7" strokeWidth="7" strokeLinecap="round" />
-        <text x="508" y="196" fontSize="100" textAnchor="middle" fill={klass === "A" || klass === "?" ? P.ink : P.red} style={{ fontFamily: DISPLAY }}>{klass}</text>
+        <text x="508" y="196" fontSize="100" textAnchor="middle" fill={klass === "A" || klass === "?" ? P.ink : P.red} fontWeight="700" style={{ fontFamily: DISPLAY }}>{klass}</text>
       </g>
       <text x="508" y="246" fontSize="13" fontWeight="900" letterSpacing="2" textAnchor="middle" fill="#6b5b57" style={{ fontFamily: SANS }}>CLASS</text>
 
@@ -73,7 +73,7 @@ export function LicenceCard({
           <g key={l}>
             <rect x={34 + i * 64} y="270" width="54" height="54" rx="14" fill={ok ? P.green : "#fff"} stroke={P.ink} strokeWidth="4" />
             {ok && <path d={`M${42 + i * 64} 280 h24`} stroke="#fff" strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" />}
-            <text x={61 + i * 64} y="307" fontSize="26" textAnchor="middle" fill={ok ? "#fff" : P.ink} style={{ fontFamily: DISPLAY }}>{l}</text>
+            <text x={61 + i * 64} y="307" fontSize="26" textAnchor="middle" fill={ok ? "#fff" : P.ink} fontWeight="700" style={{ fontFamily: DISPLAY }}>{l}</text>
           </g>
         );
       })}

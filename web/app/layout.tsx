@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Lilita_One, Nunito } from "next/font/google";
+import { Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
 import { BRAND, SITE_URL } from "@/lib/config";
 import { getLang, LANGS } from "@/lib/i18n";
 import { Nav, Footer } from "@/components/Shell";
 
-const display = Lilita_One({ subsets: ["latin"], weight: "400", variable: "--font-display", display: "swap" });
+// Fredoka: rounded, chunky and still clean in long headlines; pairs with the rounded Nunito body. CJK falls back to the system font.
+const display = Fredoka({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display", display: "swap" });
 const sans = Nunito({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
