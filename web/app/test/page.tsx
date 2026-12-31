@@ -7,6 +7,7 @@ import { aiProPrompt, convoyPrompt, shellPrompt, skillCmds } from "@/lib/prompts
 import { CopyBox, Tabs } from "@/components/Client";
 import { Icon } from "@/components/Icons";
 import { Classes, Incoming, Levels } from "@/components/Live";
+import { NextStep } from "@/components/NextStep";
 import { Sticker, type StickerName } from "@/components/stickers";
 
 export const dynamic = "force-dynamic";
@@ -254,28 +255,31 @@ async function Progress({ lang, h }: { lang: Lang; h: string }) {
   const next = [1, 2, 3, 4, 5, 6].find((l) => !d.levels.includes(l));
   const incoming = next === 6 ? await getIncoming(d.handle) : [];
   return (
-    <div className="card">
-      <Sticker name={d.className === "A" ? "trophy" : "licence"} size={60} tilt={6} className="corner" />
-      <h3 style={{ fontSize: 24, paddingRight: 50 }}>{fill(c.p_have, { h, k: d.className, n: d.levels.length })}</h3>
-      <p className="muted" style={{ marginBottom: 14, fontWeight: 700 }}>
-        {next ? fill(c.p_next, { n: next, name: levels[next - 1].name }) : c.p_done}
-        {d.strikes ? ` ${fill(c.p_strikes, { s: d.strikes })}` : ""}
-      </p>
-      <div className="dots" role="img" aria-label={`${d.levels.length} of 6 levels`} style={{ gap: 6, marginBottom: 18 }}>
-        {[1, 2, 3, 4, 5, 6].map((l) => (
-          <span key={l} className={`badge${d.levels.includes(l) ? "" : " none"}`}
-            style={d.levels.includes(l) ? { background: "var(--green-hi)" } : undefined}>{l}</span>
-        ))}
-      </div>
-      {incoming.length > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <Incoming from={incoming} t={t} prompt={(x) => <CopyBox title={t.incoming_say} text={convoyPrompt(x)} label={t.copy} done={t.copied} />} />
+    <div style={{ display: "grid", gap: 44 }}>
+      <div className="card">
+        <Sticker name={d.className === "A" ? "trophy" : "licence"} size={60} tilt={6} className="corner" />
+        <h3 style={{ fontSize: 24, paddingRight: 50 }}>{fill(c.p_have, { h, k: d.className, n: d.levels.length })}</h3>
+        <p className="muted" style={{ marginBottom: 14, fontWeight: 700 }}>
+          {next ? fill(c.p_next, { n: next, name: levels[next - 1].name }) : c.p_done}
+          {d.strikes ? ` ${fill(c.p_strikes, { s: d.strikes })}` : ""}
+        </p>
+        <div className="dots" role="img" aria-label={`${d.levels.length} of 6 levels`} style={{ gap: 6, marginBottom: 18 }}>
+          {[1, 2, 3, 4, 5, 6].map((l) => (
+            <span key={l} className={`badge${d.levels.includes(l) ? "" : " none"}`}
+              style={d.levels.includes(l) ? { background: "var(--green-hi)" } : undefined}>{l}</span>
+          ))}
         </div>
-      )}
-      <div className="ctas" style={{ marginTop: 0 }}>
-        <Link className="btn" href={`/licence/${d.handle}`}>{c.p_open} <Icon name="go" /></Link>
-        {next === 6 && <Link className="btn white" href="/convoy">{c.p_convoy}</Link>}
+        {incoming.length > 0 && (
+          <div style={{ marginBottom: 16 }}>
+            <Incoming from={incoming} t={t} prompt={(x) => <CopyBox title={t.incoming_say} text={convoyPrompt(x)} label={t.copy} done={t.copied} />} />
+          </div>
+        )}
+        <div className="ctas" style={{ marginTop: 0 }}>
+          <Link className="btn" href={`/licence/${d.handle}`}>{c.p_open} <Icon name="go" /></Link>
+          {next === 6 && <Link className="btn white" href="/convoy">{c.p_convoy}</Link>}
+        </div>
       </div>
+      <NextStep d={d} lang={lang} />
     </div>
   );
 }
