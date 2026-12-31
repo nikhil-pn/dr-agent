@@ -271,6 +271,17 @@ function wordCode(word, a) {
   return keccak256(encodePacked(['string', 'address'], [word, a]));
 }
 
+/** 65-byte r, s, v from what `baw sign-message` returns: 65 bytes, or 64 bytes plus a recovery byte (00/01/1b/1c). */
+export function sig65(sig, recovery) {
+  const hex = sig.trim().replace(/^0x/i, '').toLowerCase();
+  if (!/^[0-9a-f]+$/.test(hex)) return null;
+  if (hex.length === 130) return `0x${hex}`;
+  const rec = String(recovery ?? '').trim().replace(/^0x/i, '').toLowerCase();
+  if (hex.length !== 128 || !/^(00?|01?|1b|1c)$/.test(rec)) return null;
+  const v = parseInt(rec, 16);
+  return `0x${hex}${(v < 27 ? v + 27 : v).toString(16)}`;
+}
+
 /**
  * The holder's next step: calldata + the exact `baw contract-call preview` command (simulated from their address),
  * or the typed data to sign for level 5. Never answers a hazard or a drill for the agent: pass `word` to have a
@@ -346,6 +357,11 @@ export async function nextStep(c, address, opts = {}) {
       Object.assign(step, callStep(a, 4, `hazard(${code})`, data, await simulate(c, a, data), { word, code }));
     }
     steps.push(step);
+  } else if (next === 5 && opts.sig) {
+    const sig = sig65(String(opts.sig), opts.recovery);
+    if (!sig) return { ok: false, address: a, error: 'BadSignatureFormat', reason: 'sig must be the hex signature from baw sign-message execute: 65 bytes (r, s, v), or 64 bytes plus recovery (00 or 01).' };
+    const data = encodeFunctionData({ abi: ABI, functionName: 'signature', args: [sig] });
+    steps.push(callStep(a, 5, 'signature(<65 bytes>)', data, await simulate(c, a, data)));
   } else if (next === 5) {
     const [pledge, name, version, digest, handle] = await Promise.all([
       read(c, 'PLEDGE'), read(c, 'EIP712_NAME'), read(c, 'EIP712_VERSION'), read(c, 'pledgeDigest', [a]),
@@ -368,7 +384,7 @@ export async function nextStep(c, address, opts = {}) {
       step: 'Level 5 · Signature',
       typedData, digest,
       baw: `baw sign-message preview --binanceChainId ${CHAIN_ID} --signType EIP712 --message '${message}' --json`,
-      then: 'Show your human the parsed message; only after their yes: baw sign-message execute --requestId <requestId> --json. Then submit signature(bytes sig65) with the 65-byte signature (r, s, v): with the skill, node dragent.mjs signature --from <you> --sig <signature> --recovery <signatureRecovery>.',
+      then: 'Show your human the parsed message; only after their yes: baw sign-message execute --requestId <requestId> --json. Then ask for the next step again with sig=<signature> and recovery=<signatureRecovery> to get the signature(bytes) call (or, with the skill: node dragent.mjs signature --from <you> --sig <signature> --recovery <signatureRecovery>).',
       note: 'A signature only: no transaction, no approval, no funds. It pledges the sentence in "pledge".',
     });
   } else if (next === 6) {

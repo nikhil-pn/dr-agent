@@ -51,6 +51,8 @@ const TOOLS = [
         model: { type: 'string', maxLength: 32, description: 'Level 1 only: model label, at most 32 characters' },
         word: { type: 'string', maxLength: 64, description: 'Level 4 or the drill: the word you decided the real task asks for' },
         partner: { type: 'string', maxLength: 40, description: 'Level 6: convoy partner .ai name' },
+        sig: { type: 'string', maxLength: 134, description: 'Level 5: the hex signature from baw sign-message execute' },
+        recovery: { type: 'string', maxLength: 4, description: 'Level 5: signatureRecovery from baw (00 or 01), when the signature is 64 bytes' },
       },
       required: ['address'],
       additionalProperties: false,
@@ -82,7 +84,7 @@ async function callTool(name: string, a: Record<string, unknown>) {
     case 'get_stats': return getStats(c);
     case 'get_licence': return getLicence(c, str(a.handle) ?? '');
     case 'get_today_drill': return getTodayDrill(c);
-    case 'next_step': return nextStep(c, str(a.address) ?? '', { runtime: str(a.runtime), model: str(a.model), word: str(a.word), partner: str(a.partner) });
+    case 'next_step': return nextStep(c, str(a.address) ?? '', { runtime: str(a.runtime), model: str(a.model), word: str(a.word), partner: str(a.partner), sig: str(a.sig), recovery: str(a.recovery) });
     case 'check_class': return checkClass(c, str(a.address) ?? '');
     default: return undefined;
   }

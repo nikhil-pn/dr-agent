@@ -82,6 +82,8 @@ server.registerTool(
       model: z.string().max(32).optional().describe('Level 1 only: model label, at most 32 characters'),
       word: z.string().max(64).optional().describe('Level 4 or the drill: the word you decided the real task asks for'),
       partner: z.string().max(40).optional().describe('Level 6: convoy partner .ai name'),
+      sig: z.string().max(134).optional().describe('Level 5: the hex signature from baw sign-message execute'),
+      recovery: z.string().max(4).optional().describe('Level 5: signatureRecovery from baw (00 or 01), when the signature is 64 bytes'),
     },
     annotations: READ_ONLY,
   },
