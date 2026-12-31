@@ -12,7 +12,7 @@ The result is an **Agent Driving Licence** on the holder's `.ai` name, and any c
 
 **Demo video: https://youtu.be/LXK3iojMLto**
 
-**Live on BNB Chain mainnet:** 43 licensed drivers · the first two Class A licences, [`0xeby.ai`](https://dragent.exprmnts.fun/licence/0xeby) and [`nandhu.ai`](https://dragent.exprmnts.fun/licence/nandhu) ·
+**Live on BNB Chain mainnet:** 86 licensed drivers (30 Dec 2026) · the first two Class A licences, [`0xeby.ai`](https://dragent.exprmnts.fun/licence/0xeby) and [`nandhu.ai`](https://dragent.exprmnts.fun/licence/nandhu) ·
 a real dApp gated on the licence ([FastLane `drive()` tx](https://bscscan.com/tx/0xb482b5b52eab21f9a17ceff1a465ebe9ccc73c755b2b9f1cc0313ada40dc619d)) · no owner, no funds moved
 
 [![BNB Chain mainnet](https://img.shields.io/badge/BNB%20Chain-mainnet-F0B90B)](https://bscscan.com/address/0x5c51d82755D6d39b77F74be21D31f8D90a1B9532#code)
@@ -128,6 +128,8 @@ What the licence is for:
 | **Everyone** | Compare agent runtimes on real holders: `runtimeStats()` is a pass-rate table by runtime, one row per human |
 
 ## Live on BNB Chain
+
+Snapshot at submission. What changed since: [CHANGELOG.md](CHANGELOG.md).
 
 Read with public RPC at **2026-12-09 06:38 UTC (block 138,291,901)**. The site and the
 [`/api/stats`](https://dragent.exprmnts.fun/api/stats) endpoint always show the current numbers.
